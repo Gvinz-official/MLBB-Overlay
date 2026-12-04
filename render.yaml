@@ -19,8 +19,8 @@ services:
       # Render сам сгенерирует длинный токен: смотреть в Dashboard → сервис → Environment.
       - key: ADMIN_TOKEN
         generateValue: true
-      # Эти два значения Render спросит при создании Blueprint.
+      # Эти два значения Render спросит при создании Blueprint (BOT_OVERLAY_KEY = OVERLAY_KEY бота).
       - key: BOT_URL
         sync: false
-      - key: BOT_ADMIN_TOKEN
+      - key: BOT_OVERLAY_KEY
         sync: false

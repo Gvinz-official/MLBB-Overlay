@@ -53,7 +53,7 @@ GET-запросы вида `http://127.0.0.1:8787/api/do/<команда>`: `ti
 
 ## Связка с ботом регистрации (Render)
 Панель умеет брать команды и ники из бота (`teams.json`): блок «Игра из регистрации». Запуск:
-`ADMIN_TOKEN=<токен> BOT_URL=https://<сервис>.onrender.com BOT_ADMIN_TOKEN=<ADMIN_TOKEN бота> ./start-linux.sh`
+`ADMIN_TOKEN=<токен> BOT_URL=https://<сервис>.onrender.com BOT_OVERLAY_KEY=<OVERLAY_KEY бота> ./start-linux.sh`
 Бесплатный Render засыпает: см. `.github/workflows/keep-alive.yml` (нужна переменная репозитория `RENDER_URL`).
 
 ## Автосчитывание статистики с экрана (опционально)
@@ -64,6 +64,6 @@ GET-запросы вида `http://127.0.0.1:8787/api/do/<команда>`: `ti
 Токены не храните в репозитории. `ADMIN_TOKEN` задаётся только через переменную окружения.
 
 ## Деплой на Render (Blueprint)
-New → Blueprint → выберите этот репозиторий → введите `BOT_URL` и `BOT_ADMIN_TOKEN`. `ADMIN_TOKEN` Render сгенерирует сам (Dashboard → сервис → Environment).
+New → Blueprint → выберите этот репозиторий → введите `BOT_URL` и `BOT_OVERLAY_KEY`. `ADMIN_TOKEN` Render сгенерирует сам (Dashboard → сервис → Environment).
 Панель: `https://<сервис>.onrender.com/control?token=<ADMIN_TOKEN>`, оверлей для OBS: `https://<сервис>.onrender.com/overlay`.
 Автодеплой выключен специально, чтобы коммит не сбросил драфт во время трансляции: обновляйте вручную (Manual Deploy).
