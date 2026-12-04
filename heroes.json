@@ -1,0 +1,896 @@
+{
+ "aamon": {
+  "name": "Aamon",
+  "alias": [
+   "Аамон",
+   "Амон"
+  ]
+ },
+ "akai": {
+  "name": "Akai",
+  "alias": [
+   "Акай",
+   "Акаи"
+  ]
+ },
+ "aldous": {
+  "name": "Aldous",
+  "alias": [
+   "Алдус",
+   "Олдус"
+  ]
+ },
+ "alice": {
+  "name": "Alice",
+  "alias": [
+   "Алиса",
+   "Элис"
+  ]
+ },
+ "alpha": {
+  "name": "Alpha",
+  "alias": [
+   "Альфа",
+   "Алфа"
+  ]
+ },
+ "alucard": {
+  "name": "Alucard",
+  "alias": [
+   "Алукард",
+   "Алюкард"
+  ]
+ },
+ "angela": {
+  "name": "Angela",
+  "alias": [
+   "Анжела",
+   "Ангела"
+  ]
+ },
+ "argus": {
+  "name": "Argus",
+  "alias": [
+   "Аргус"
+  ]
+ },
+ "arlot": {
+  "name": "Arlott",
+  "alias": [
+   "Арлотт",
+   "Арлот"
+  ]
+ },
+ "atlas": {
+  "name": "Atlas",
+  "alias": [
+   "Атлас"
+  ]
+ },
+ "aulus": {
+  "name": "Aulus",
+  "alias": [
+   "Аулус",
+   "Аул"
+  ]
+ },
+ "aurora": {
+  "name": "Aurora",
+  "alias": [
+   "Аврора"
+  ]
+ },
+ "badang": {
+  "name": "Badang",
+  "alias": [
+   "Баданг",
+   "Бадан"
+  ]
+ },
+ "balmond": {
+  "name": "Balmond",
+  "alias": [
+   "Балмонд",
+   "Болмонд"
+  ]
+ },
+ "bane": {
+  "name": "Bane",
+  "alias": [
+   "Бейн",
+   "Бэйн",
+   "Бан"
+  ]
+ },
+ "barats": {
+  "name": "Barats",
+  "alias": [
+   "Баратс",
+   "Барат"
+  ]
+ },
+ "baxia": {
+  "name": "Baxia",
+  "alias": [
+   "Баксия",
+   "Бакся",
+   "Баксиа"
+  ]
+ },
+ "beatrix": {
+  "name": "Beatrix",
+  "alias": [
+   "Беатрикс",
+   "Беатрис"
+  ]
+ },
+ "beleric": {
+  "name": "Belerick",
+  "alias": [
+   "Белерик"
+  ]
+ },
+ "benedetta": {
+  "name": "Benedetta",
+  "alias": [
+   "Бенедетта"
+  ]
+ },
+ "brody": {
+  "name": "Brody",
+  "alias": [
+   "Броуди",
+   "Броди"
+  ]
+ },
+ "bruno": {
+  "name": "Bruno",
+  "alias": [
+   "Бруно"
+  ]
+ },
+ "carmila": {
+  "name": "Carmilla",
+  "alias": [
+   "Кармилла",
+   "Кармила"
+  ]
+ },
+ "cecilion": {
+  "name": "Cecilion",
+  "alias": [
+   "Сесилион",
+   "Сесилиан"
+  ]
+ },
+ "chang_e": {
+  "name": "Chang'e",
+  "alias": [
+   "Чан Э",
+   "Чанъе",
+   "Чанэ",
+   "Чан-Э"
+  ]
+ },
+ "chip": {
+  "name": "Chip",
+  "alias": [
+   "Чип"
+  ]
+ },
+ "chou": {
+  "name": "Chou",
+  "alias": [
+   "Чоу",
+   "Чу"
+  ]
+ },
+ "cici": {
+  "name": "Cici",
+  "alias": [
+   "Сиси",
+   "Цици",
+   "Чичи"
+  ]
+ },
+ "claude": {
+  "name": "Claude",
+  "alias": [
+   "Клод"
+  ]
+ },
+ "clint": {
+  "name": "Clint",
+  "alias": [
+   "Клинт"
+  ]
+ },
+ "cyclops": {
+  "name": "Cyclops",
+  "alias": [
+   "Киклоп",
+   "Циклоп",
+   "Сайклопс"
+  ]
+ },
+ "diggie": {
+  "name": "Diggie",
+  "alias": [
+   "Диги",
+   "Дигги"
+  ]
+ },
+ "dyroth": {
+  "name": "Dyrroth",
+  "alias": [
+   "Дайрот",
+   "Диррот",
+   "Дирот"
+  ]
+ },
+ "edith": {
+  "name": "Edith",
+  "alias": [
+   "Эдит"
+  ]
+ },
+ "esmeralda": {
+  "name": "Esmeralda",
+  "alias": [
+   "Эсмеральда"
+  ]
+ },
+ "estes": {
+  "name": "Estes",
+  "alias": [
+   "Эстес"
+  ]
+ },
+ "eudora": {
+  "name": "Eudora",
+  "alias": [
+   "Юдора",
+   "Эудора"
+  ]
+ },
+ "fanny": {
+  "name": "Fanny",
+  "alias": [
+   "Фанни",
+   "Фани"
+  ]
+ },
+ "faramis": {
+  "name": "Faramis",
+  "alias": [
+   "Фарамис"
+  ]
+ },
+ "floryn": {
+  "name": "Floryn",
+  "alias": [
+   "Флорин"
+  ]
+ },
+ "franco": {
+  "name": "Franco",
+  "alias": [
+   "Франко"
+  ]
+ },
+ "fredrin": {
+  "name": "Fredrinn",
+  "alias": [
+   "Фредрин"
+  ]
+ },
+ "freya": {
+  "name": "Freya",
+  "alias": [
+   "Фрея"
+  ]
+ },
+ "gatotkaca": {
+  "name": "Gatotkaca",
+  "alias": [
+   "Гатоткача",
+   "Гатоткака"
+  ]
+ },
+ "gloo": {
+  "name": "Gloo",
+  "alias": [
+   "Глу"
+  ]
+ },
+ "gord": {
+  "name": "Gord",
+  "alias": [
+   "Горд"
+  ]
+ },
+ "granger": {
+  "name": "Granger",
+  "alias": [
+   "Грейнджер",
+   "Грангер"
+  ]
+ },
+ "grock": {
+  "name": "Grock",
+  "alias": [
+   "Грок"
+  ]
+ },
+ "guinevere": {
+  "name": "Guinevere",
+  "alias": [
+   "Гвиневера",
+   "Гиневра"
+  ]
+ },
+ "gusion": {
+  "name": "Gusion",
+  "alias": [
+   "Гусион",
+   "Гюсион"
+  ]
+ },
+ "hanabi": {
+  "name": "Hanabi",
+  "alias": [
+   "Ханаби"
+  ]
+ },
+ "hanzo": {
+  "name": "Hanzo",
+  "alias": [
+   "Ханзо"
+  ]
+ },
+ "harith": {
+  "name": "Harith",
+  "alias": [
+   "Харит",
+   "Харис"
+  ]
+ },
+ "harley": {
+  "name": "Harley",
+  "alias": [
+   "Харли"
+  ]
+ },
+ "hayabusa": {
+  "name": "Hayabusa",
+  "alias": [
+   "Хаябуса"
+  ]
+ },
+ "helcurt": {
+  "name": "Helcurt",
+  "alias": [
+   "Хелкарт",
+   "Хелкурт"
+  ]
+ },
+ "hilda": {
+  "name": "Hilda",
+  "alias": [
+   "Хильда",
+   "Хилда"
+  ]
+ },
+ "hylos": {
+  "name": "Hylos",
+  "alias": [
+   "Хилос",
+   "Гилос"
+  ]
+ },
+ "irithel": {
+  "name": "Irithel",
+  "alias": [
+   "Иритель",
+   "Ирител"
+  ]
+ },
+ "ixia": {
+  "name": "Ixia",
+  "alias": [
+   "Иксия",
+   "Икся"
+  ]
+ },
+ "jawhead": {
+  "name": "Jawhead",
+  "alias": [
+   "Джавхед",
+   "Жавхед"
+  ]
+ },
+ "johnson": {
+  "name": "Johnson",
+  "alias": [
+   "Джонсон"
+  ]
+ },
+ "joy": {
+  "name": "Joy",
+  "alias": [
+   "Джой"
+  ]
+ },
+ "julian": {
+  "name": "Julian",
+  "alias": [
+   "Джулиан",
+   "Юлиан"
+  ]
+ },
+ "kadita": {
+  "name": "Kadita",
+  "alias": [
+   "Кадита"
+  ]
+ },
+ "kagura": {
+  "name": "Kagura",
+  "alias": [
+   "Кагура"
+  ]
+ },
+ "kaja": {
+  "name": "Kaja",
+  "alias": [
+   "Кая",
+   "Каджа"
+  ]
+ },
+ "kalea": {
+  "name": "Kalea",
+  "alias": [
+   "Калеа",
+   "Калия"
+  ]
+ },
+ "karina": {
+  "name": "Karina",
+  "alias": [
+   "Карина"
+  ]
+ },
+ "karrie": {
+  "name": "Karrie",
+  "alias": [
+   "Кэрри",
+   "Кари",
+   "Керри"
+  ]
+ },
+ "khaleed": {
+  "name": "Khaleed",
+  "alias": [
+   "Халид",
+   "Халед",
+   "Халиед"
+  ]
+ },
+ "khufra": {
+  "name": "Khufra",
+  "alias": [
+   "Хуфра",
+   "Куфра"
+  ]
+ },
+ "kimmy": {
+  "name": "Kimmy",
+  "alias": [
+   "Кимми",
+   "Ким"
+  ]
+ },
+ "lancelot": {
+  "name": "Lancelot",
+  "alias": [
+   "Ланселот"
+  ]
+ },
+ "lapulapu": {
+  "name": "Lapu-Lapu",
+  "alias": [
+   "Лапу-Лапу",
+   "Лапу Лапу",
+   "Лапулапу"
+  ]
+ },
+ "layla": {
+  "name": "Layla",
+  "alias": [
+   "Лейла",
+   "Лайла"
+  ]
+ },
+ "leomord": {
+  "name": "Leomord",
+  "alias": [
+   "Леоморд"
+  ]
+ },
+ "lesley": {
+  "name": "Lesley",
+  "alias": [
+   "Лесли",
+   "Лесьли"
+  ]
+ },
+ "ling": {
+  "name": "Ling",
+  "alias": [
+   "Лин",
+   "Линг"
+  ]
+ },
+ "lolita": {
+  "name": "Lolita",
+  "alias": [
+   "Лолита"
+  ]
+ },
+ "lukas": {
+  "name": "Lukas",
+  "alias": [
+   "Лукас"
+  ]
+ },
+ "lunox": {
+  "name": "Lunox",
+  "alias": [
+   "Люнокс",
+   "Луникс",
+   "Лунокс"
+  ]
+ },
+ "luoyi": {
+  "name": "Luo Yi",
+  "alias": [
+   "Ло И",
+   "Луи",
+   "Лои"
+  ]
+ },
+ "lylia": {
+  "name": "Lylia",
+  "alias": [
+   "Лилия",
+   "Лилья"
+  ]
+ },
+ "marcel": {
+  "name": "Marcel",
+  "alias": [
+   "Марсель"
+  ]
+ },
+ "martis": {
+  "name": "Martis",
+  "alias": [
+   "Мартис"
+  ]
+ },
+ "masha": {
+  "name": "Masha",
+  "alias": [
+   "Маша"
+  ]
+ },
+ "mathilda": {
+  "name": "Mathilda",
+  "alias": [
+   "Матильда"
+  ]
+ },
+ "melissa": {
+  "name": "Melissa",
+  "alias": [
+   "Мелисса"
+  ]
+ },
+ "minotour": {
+  "name": "Minotaur",
+  "alias": [
+   "Минотавр"
+  ]
+ },
+ "minsitthar": {
+  "name": "Minsitthar",
+  "alias": [
+   "Минситтар",
+   "Мин Ситтар"
+  ]
+ },
+ "miya": {
+  "name": "Miya",
+  "alias": [
+   "Мия",
+   "Мийя"
+  ]
+ },
+ "moskov": {
+  "name": "Moskov",
+  "alias": [
+   "Москов"
+  ]
+ },
+ "nana": {
+  "name": "Nana",
+  "alias": [
+   "Нана"
+  ]
+ },
+ "natalia": {
+  "name": "Natalia",
+  "alias": [
+   "Наталья",
+   "Наталия"
+  ]
+ },
+ "nathan": {
+  "name": "Natan",
+  "alias": [
+   "Натан"
+  ]
+ },
+ "nolan": {
+  "name": "Nolan",
+  "alias": [
+   "Нолан"
+  ]
+ },
+ "novaria": {
+  "name": "Novaria",
+  "alias": [
+   "Новария"
+  ]
+ },
+ "obsidia": {
+  "name": "Obsidia",
+  "alias": [
+   "Обсидия"
+  ]
+ },
+ "odette": {
+  "name": "Odette",
+  "alias": [
+   "Одетта",
+   "Одетт"
+  ]
+ },
+ "paquito": {
+  "name": "Paquito",
+  "alias": [
+   "Пакито"
+  ]
+ },
+ "parsha": {
+  "name": "Pharsa",
+  "alias": [
+   "Фарса",
+   "Парша",
+   "Фарша"
+  ]
+ },
+ "phoveus": {
+  "name": "Phoveus",
+  "alias": [
+   "Фовиус",
+   "Фовеус"
+  ]
+ },
+ "popolandkupa": {
+  "name": "Popol and Kupa",
+  "alias": [
+   "Пополь и Купа",
+   "Попол и Купа",
+   "Попол",
+   "Купа"
+  ]
+ },
+ "rafaela": {
+  "name": "Rafaela",
+  "alias": [
+   "Рафаэла"
+  ]
+ },
+ "roger": {
+  "name": "Roger",
+  "alias": [
+   "Роджер"
+  ]
+ },
+ "ruby": {
+  "name": "Ruby",
+  "alias": [
+   "Руби"
+  ]
+ },
+ "saber": {
+  "name": "Saber",
+  "alias": [
+   "Сейбер",
+   "Сабер"
+  ]
+ },
+ "selena": {
+  "name": "Selena",
+  "alias": [
+   "Селена"
+  ]
+ },
+ "silvanna": {
+  "name": "Silvanna",
+  "alias": [
+   "Сильванна",
+   "Силванна"
+  ]
+ },
+ "sora": {
+  "name": "Sora",
+  "alias": [
+   "Сора"
+  ]
+ },
+ "sun": {
+  "name": "Sun",
+  "alias": [
+   "Сан",
+   "Сун"
+  ]
+ },
+ "suyou": {
+  "name": "Suyou",
+  "alias": [
+   "Суйо",
+   "Суйоу",
+   "Сую"
+  ]
+ },
+ "terizla": {
+  "name": "Terizla",
+  "alias": [
+   "Терица",
+   "Теризла"
+  ]
+ },
+ "thamuz": {
+  "name": "Thamuz",
+  "alias": [
+   "Тамуз"
+  ]
+ },
+ "tigreal": {
+  "name": "Tigreal",
+  "alias": [
+   "Тигрил",
+   "Тигреал"
+  ]
+ },
+ "uranus": {
+  "name": "Uranus",
+  "alias": [
+   "Уран",
+   "Уранус"
+  ]
+ },
+ "vale": {
+  "name": "Vale",
+  "alias": [
+   "Вэйл",
+   "Вейл",
+   "Вале"
+  ]
+ },
+ "valentina": {
+  "name": "Valentina",
+  "alias": [
+   "Валентина"
+  ]
+ },
+ "valir": {
+  "name": "Valir",
+  "alias": [
+   "Валир"
+  ]
+ },
+ "vexana": {
+  "name": "Vexana",
+  "alias": [
+   "Вексана"
+  ]
+ },
+ "wanwan": {
+  "name": "Wanwan",
+  "alias": [
+   "Ван Ван",
+   "Ванван"
+  ]
+ },
+ "xavier": {
+  "name": "Xavier",
+  "alias": [
+   "Ксавье",
+   "Ксавьер",
+   "Хавьер"
+  ]
+ },
+ "xborg": {
+  "name": "X.Borg",
+  "alias": [
+   "Икс-Борг",
+   "Иксборг",
+   "Х Борг"
+  ]
+ },
+ "yin": {
+  "name": "Yin",
+  "alias": [
+   "Инь",
+   "Йин"
+  ]
+ },
+ "yisunshin": {
+  "name": "Yi Sun-shin",
+  "alias": [
+   "И Сун Шин",
+   "Йи Сун-син",
+   "Ли Сун Син",
+   "Исунсин"
+  ]
+ },
+ "yuzhong": {
+  "name": "Yu Zhong",
+  "alias": [
+   "Юй Чжун",
+   "Ю Жонг",
+   "Юджонг"
+  ]
+ },
+ "yve": {
+  "name": "Yve",
+  "alias": [
+   "Ив",
+   "Йв"
+  ]
+ },
+ "zetian": {
+  "name": "Zetian",
+  "alias": [
+   "Цзэтянь",
+   "Зетиан",
+   "Цзетянь",
+   "У Цзэтянь"
+  ]
+ },
+ "zhask": {
+  "name": "Zhask",
+  "alias": [
+   "Жаск",
+   "Зхаск"
+  ]
+ },
+ "zhuxin": {
+  "name": "Zhuxin",
+  "alias": [
+   "Чжусинь",
+   "Жусин",
+   "Джуксин"
+  ]
+ },
+ "zilong": {
+  "name": "Zilong",
+  "alias": [
+   "Зилонг",
+   "Цзилун"
+  ]
+ }
+}

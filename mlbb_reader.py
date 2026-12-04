@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""
+EXOTIC MLBB — считыватель статистики с экрана игры.
+
+Раз в секунду берёт кадр с телефона (adb), читает верхнюю полосу
+(время, киллы, башни/лорды, золото) и отправляет значения на ваш сервер.
+
+Установка (один раз):
+  Linux:   sudo apt install tesseract-ocr adb
+           pip install opencv-python-headless numpy pytesseract
+  Windows: поставьте Tesseract (UB-Mannheim build) и Android platform-tools,
+           затем: pip install opencv-python-headless numpy pytesseract
+
+Запуск:
+  python3 mlbb_reader.py --token <ВАШ_ТОКЕН>            # телефон по USB
+  python3 mlbb_reader.py --image кадр.png --once             # проверка на скриншоте
+  python3 mlbb_reader.py --token ... --dry                   # только читать и печатать
+"""
+import argparse, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+import cv2, numpy as np, pytesseract
+
+# ---------------------------------------------------------------- настройки
+BASE_W, BASE_H = 2556, 1179          # размер кадра, под который заданы области
+ICON_A = os.environ.get('ICON_A', 'lords')   # что означает ЛЕВЫЙ значок: 'lords' или 'turtles'
+ICON_B = 'towers'                             # правый значок (подтверждено): башни
+CONFIRM = 3                                   # столько кадров подряд должно совпасть
+MAX_JUMP = 3                                  # счётчик не может вырасти больше чем на это за раз
+
+# (x1, y1, x2, y2) в пикселях кадра BASE_W x BASE_H
+FIELDS = {
+    'blue_A': (868, 14, 900, 54),   'blue_B': (958, 14, 992, 54),
+    'blue_gold': (1040, 14, 1115, 54), 'blue_kills': (1165, 12, 1205, 54),
+    'time': (1238, 12, 1322, 50),
+    'red_kills': (1358, 12, 1398, 54), 'red_gold': (1470, 14, 1545, 54),
+    'red_B': (1598, 14, 1632, 54),  'red_A': (1688, 14, 1722, 54),
+}
+LETTER_TO_DIGIT = str.maketrans({'O': '0', 'o': '0', 'D': '0', 'Q': '0', 'I': '1', 'l': '1', '|': '1',
+                                 'i': '1', 'S': '5', 's': '5', 'B': '8', 'Z': '2', 'z': '2', 'G': '6',
+                                 'g': '9', 'q': '9'})
+
+
+# ---------------------------------------------------------------- распознавание
+def prep(crop):
+    c = cv2.resize(crop, None, fx=5, fy=5, interpolation=cv2.INTER_CUBIC)
+    g = cv2.cvtColor(c, cv2.COLOR_BGR2LAB)[..., 0]
+    g = cv2.GaussianBlur(g, (3, 3), 0)
+    _, t = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    if t.mean() > 140:
+        t = 255 - t
+    t = 255 - t                                   # чёрный текст на белом
+    n, lab, st, _ = cv2.connectedComponentsWithStats(255 - t, 8)
+    out = np.full_like(t, 255)
+    for i in range(1, n):                         # выкидываем мелкий мусор
+        if st[i, cv2.CC_STAT_AREA] >= 0.004 * t.size and st[i, cv2.CC_STAT_HEIGHT] >= 0.35 * t.shape[0]:
+            out[lab == i] = 0
+    return cv2.copyMakeBorder(out, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
+
+
+def read_field(img, name):
+    h, w = img.shape[:2]
+    # интерфейс игры масштабируется по высоте экрана и центрируется по ширине
+    s = h / BASE_H
+    x1, y1, x2, y2 = FIELDS[name]
+    cx = lambda x: int(round(w / 2 + (x - BASE_W / 2) * s))
+    crop = img[max(0, int(y1 * s)):int(y2 * s), max(0, cx(x1)):cx(x2)]
+    if crop.size == 0:
+        return ''
+    psm = 10 if name.endswith(('_A', '_B', 'kills')) else 7
+    s = pytesseract.image_to_string(prep(crop), config=f'--psm {psm}').strip().translate(LETTER_TO_DIGIT)
+    return re.sub(r'[^0-9]', '', s)               # двоеточие в времени не нужно: читаем ММСС
+
+
+def parse_frame(img):
+    """Возвращает словарь значений; None = не удалось прочитать."""
+    raw = {k: read_field(img, k) for k in FIELDS}
+    out = {}
+
+    def small(s):
+        return int(s) if s.isdigit() and 0 < len(s) <= 2 else None
+
+    for side in ('blue', 'red'):
+        out[(side, 'kills')] = small(raw[f'{side}_kills'])
+        out[(side, 'towers' if ICON_B == 'towers' else ICON_B)] = small(raw[f'{side}_B'])
+        out[(side, ICON_A)] = small(raw[f'{side}_A'])
+        g = raw[f'{side}_gold']
+        out[(side, 'gold')] = round(int(g) / 1000, 1) if g.isdigit() and 3 <= len(g) <= 5 else None
+    t = raw['time']
+    secs = None
+    if t.isdigit() and len(t) == 4 and int(t[2:]) < 60:
+        secs = int(t[:2]) * 60 + int(t[2:])
+    out['time'] = secs
+    return out, raw
+
+
+# ---------------------------------------------------------------- источники кадра
+ADB_TARGET = ''          # например 192.168.240.112:5555 (для Waydroid), задаётся через --connect
+
+
+def adb_connect():
+    if ADB_TARGET:
+        r = subprocess.run(['adb', 'connect', ADB_TARGET], capture_output=True, timeout=10, text=True)
+        print('adb connect:', (r.stdout or r.stderr).strip())
+
+
+def grab_adb():
+    cmd = ['adb', 'exec-out', 'screencap', '-p']
+    p = subprocess.run(cmd, capture_output=True, timeout=10)
+    if (p.returncode != 0 or not p.stdout) and ADB_TARGET:
+        adb_connect()                                   # соединение пропало: подключаемся заново
+        p = subprocess.run(cmd, capture_output=True, timeout=10)
+    if p.returncode != 0 or not p.stdout:
+        raise RuntimeError('adb не вернул кадр: ' + p.stderr.decode(errors='ignore')[:200])
+    img = cv2.imdecode(np.frombuffer(p.stdout, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise RuntimeError('не удалось декодировать кадр от adb')
+    return img
+
+
+# ---------------------------------------------------------------- связь с сервером
+class Api:
+    def __init__(self, base, token):
+        self.base, self.token = base.rstrip('/'), token
+
+    def get_state(self):
+        with urllib.request.urlopen(self.base + '/api/state', timeout=5) as r:
+            return json.load(r)
+
+    def act(self, action):
+        req = urllib.request.Request(self.base + '/api/action', data=json.dumps(action).encode(),
+                                     headers={'Content-Type': 'application/json', 'X-Token': self.token}, method='POST')
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.load(r)
+
+
+class Stable:
+    """Значение принимается, только если оно одинаково CONFIRM кадров подряд."""
+    def __init__(self):
+        self.cand, self.count = {}, {}
+
+    def feed(self, key, val):
+        if val is None:
+            return None                         # нечитаемо: пропускаем, ничего не сбрасываем
+        if self.cand.get(key) == val:
+            self.count[key] += 1
+        else:
+            self.cand[key], self.count[key] = val, 1
+        return val if self.count[key] >= CONFIRM else None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--server', default=os.environ.get('SERVER', 'http://127.0.0.1:8787'))
+    ap.add_argument('--token', default=os.environ.get('ADMIN_TOKEN', ''))
+    ap.add_argument('--image', help='читать этот файл вместо телефона (для проверки)')
+    ap.add_argument('--once', action='store_true', help='прочитать один раз, напечатать и выйти')
+    ap.add_argument('--dry', action='store_true', help='ничего не отправлять на сервер')
+    ap.add_argument('--interval', type=float, default=1.0)
+    ap.add_argument('--connect', default=os.environ.get('ADB_CONNECT', ''),
+                    help='адрес для adb connect, например 192.168.240.112:5555 (Waydroid)')
+    a = ap.parse_args()
+    global ADB_TARGET
+    ADB_TARGET = a.connect
+    if not a.image:
+        adb_connect()
+
+    api = Api(a.server, a.token)
+    stable, sent = Stable(), {}
+    game_t, game_t_changed = None, time.time()
+    print(f'Левый значок = {ICON_A}, правый = {ICON_B}. Сервер: {a.server}. Ctrl+C — выход.')
+
+    while True:
+        t0 = time.time()
+        try:
+            img = cv2.imread(a.image) if a.image else grab_adb()
+            if img is None:
+                sys.exit(f'Не удалось открыть {a.image}')
+            vals, raw = parse_frame(img)
+            if a.once:
+                shown = {f'{k[0]}.{k[1]}' if isinstance(k, tuple) else k: v for k, v in vals.items()}
+                print(json.dumps(shown, ensure_ascii=False, indent=1))
+                return
+            for key, val in vals.items():
+                ok = stable.feed(key, val)
+                if ok is None:
+                    continue
+                if key == 'time':
+                    if ok != game_t:
+                        game_t, game_t_changed = ok, time.time()
+                    st = api.get_state() if not a.dry else {'clock': {'seconds': ok, 'running': True}}
+                    clk = st.get('clock', {})
+                    moving = time.time() - game_t_changed < 4
+                    if not a.dry:
+                        if abs(clk.get('seconds', 0) - ok) > 2:
+                            api.act({'type': 'clock', 'op': 'set', 'value': ok})
+                            print(f'время → {ok // 60:02d}:{ok % 60:02d}')
+                        if moving and not clk.get('running'):
+                            api.act({'type': 'clock', 'op': 'start'})
+                        elif not moving and clk.get('running'):
+                            api.act({'type': 'clock', 'op': 'pause'})
+                    continue
+                side, k = key
+                prev = sent.get(key)
+                if prev == ok:
+                    continue
+                if k != 'gold' and prev is not None and not (0 <= ok - prev <= MAX_JUMP):
+                    continue                    # счётчик не уменьшается и не прыгает: это ошибка чтения
+                if a.dry:
+                    print(f'[dry] {side} {k} = {ok}')
+                else:
+                    api.act({'type': 'stat', 'side': side, 'key': k, 'value': ok})
+                    print(f'{side} {k} = {ok}')
+                sent[key] = ok
+        except KeyboardInterrupt:
+            return
+        except (urllib.error.URLError, RuntimeError, subprocess.TimeoutExpired) as e:
+            print('Ошибка:', e)
+        time.sleep(max(0.0, a.interval - (time.time() - t0)))
+
+
+if __name__ == '__main__':
+    main()

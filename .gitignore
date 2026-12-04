@@ -1,0 +1,13 @@
+state.json
+state.json.tmp
+teams_cache.json
+node_modules/
+venv/
+__pycache__/
+*.pyc
+.env
+service_account.json
+Assets/Logos/*
+Assets/Brand/*
+!Assets/Logos/.gitkeep
+!Assets/Brand/.gitkeep

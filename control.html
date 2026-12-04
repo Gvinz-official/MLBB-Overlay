@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXOTIC • Панель управления</title>
+<link rel="stylesheet" href="/control.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">E</span><div><b>EXOTIC <em>DRAFT PICK PRO</em></b><small>ПАНЕЛЬ УПРАВЛЕНИЯ ТРАНСЛЯЦИЕЙ</small></div></div>
+  <div class="chips"><span class="chip" id="stServer"><i></i><span>Сервер</span></span><span class="chip" id="stObs"><i></i><span>OBS: нет</span></span></div>
+</header>
+
+<nav class="scenebar" id="scenes"></nav>
+
+<main>
+<div class="layout">
+<div class="maincol">
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="num">01</span><h2>Матч</h2></div><span class="hint">ОБЩИЕ НАСТРОЙКИ</span></div>
+    <div class="fields">
+      <label>Турнир<input data-path="event.name" maxlength="48"></label>
+      <label>Стадия (Group Stage, Grand Final…)<input data-path="event.stage" maxlength="40"></label>
+      <label>Бегущая строка / спонсоры<input data-path="event.ticker" maxlength="140"></label>
+      <label>Бренд внизу (текст)<input data-path="event.brand" maxlength="24"></label>
+    </div>
+    <div class="fields f4">
+      <label>Формат<select data-path="series"><option>BO1</option><option>BO3</option><option>BO5</option><option>BO7</option></select></label>
+      <label>Игра №<input type="number" min="1" max="99" data-path="game"></label>
+      <label>Режим драфта<select data-path="mode"><option value="auto">Авто (порядок MLBB)</option><option value="manual">Ручной</option></select></label>
+      <label>Fearless<select data-path="fearless"><option value="off">Выключен</option><option value="team">Команда: нельзя свои прошлые пики</option><option value="global">Глобально: нельзя любые прошлые пики</option></select></label>
+    </div>
+    <div class="fields f4">
+      <label>Таймер бана, с<input type="number" min="5" max="120" data-path="times.ban"></label>
+      <label>Таймер пика, с<input type="number" min="5" max="120" data-path="times.pick"></label>
+      <label>Текст фазы (ручной режим)<input data-path="phaseText" maxlength="30"></label>
+      <label class="chk"><input type="checkbox" data-path="sound"> Звуки на оверлее</label>
+    </div>
+    <div class="fields">
+      <label>Логотип бренда (внизу слева)<span class="row"><select id="brandLogo"></select><label class="btn upl">Загрузить<input type="file" id="brandUpload" accept=".png,.jpg,.jpeg,.webp,.svg" hidden></label></span></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="num">02</span><h2>Команды</h2></div><button id="swapSides" class="btn">⇄ Поменять стороны</button></div>
+    <div class="teams" id="teams"></div>
+  </section>
+
+  <section class="panel" id="botPanel">
+    <div class="panelhead"><div><span class="num">02a</span><h2>Игра из регистрации</h2></div><button id="botReload" class="btn">↻ Обновить список</button></div>
+    <div class="fields">
+      <label>Синяя команда<select id="botBlue"></select></label>
+      <label>Красная команда<select id="botRed"></select></label>
+    </div>
+    <div class="actions">
+      <button id="botApply" class="btn primary">Начать игру: подставить команды и ники</button>
+      <button id="winBlue" class="btn">🏆 Победа синих</button>
+      <button id="winRed" class="btn">🏆 Победа красных</button>
+    </div>
+    <p class="note" id="botStatus">Загрузка списка команд…</p>
+    <p class="note">«Начать игру» сбрасывает драфт, счёт и Fearless, затем подставляет названия, теги и 5 ников (порядок как в регистрации). Победа: +1 к счёту, затем сцена «Перерыв», а при победе в серии сцена «Итог».</p>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="num">03</span><h2>Пики и баны</h2></div><span class="hint" id="stepHint"></span></div>
+    <div class="draftteams">
+      <div class="teamblock blue"><h3>СИНЯЯ · <span data-teamname="blue"></span></h3><div class="slotgrid" id="blueSlots"></div></div>
+      <div class="teamblock red"><h3>КРАСНАЯ · <span data-teamname="red"></span></h3><div class="slotgrid" id="redSlots"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="undo">↶ Отменить (Ctrl+Z)</button>
+      <button class="btn danger" id="clearDraft">Очистить драфт</button>
+      <button class="btn primary" id="nextGame">Следующая игра →</button>
+      <button class="btn danger" id="resetMatch">Сбросить матч</button>
+    </div>
+    <p class="note">Номер на слоте — очередь по турнирному порядку. «Следующая игра» очищает драфт, сохраняет счёт и (при Fearless) блокирует пики этой игры.</p>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="num">04</span><h2>В игре и перерывы</h2></div><span class="hint">СЦЕНЫ «В ИГРЕ», «СКОРО», «ПЕРЕРЫВ»</span></div>
+    <div class="statsgrid" id="stats"></div>
+    <div class="toolrow">
+      <div class="tool"><small>ИГРОВОЕ ВРЕМЯ</small><b id="clockText">00:00</b><div class="row"><button class="btn" id="clockToggle">▶ / Ⅱ</button><button class="btn" id="clockReset">↺</button></div></div>
+      <div class="tool"><small>ОБРАТНЫЙ ОТСЧЁТ (скоро начало / перерыв)</small><b id="cdText">00:00</b>
+        <div class="row"><input type="number" id="cdMin" min="1" max="720" value="5" style="width:70px"><span class="u">мин</span><button class="btn primary" id="cdStart">Запустить</button><button class="btn" id="cdClear">Сброс</button></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="num">05</span><h2>Ссылки и Stream Deck</h2></div></div>
+    <p class="note">Один источник «Браузер» <code>/overlay</code> 1920×1080 — сцены переключаются здесь. Если нужны отдельные источники в OBS, используйте закреплённые сцены:</p>
+    <div class="links" id="links"></div>
+    <p class="note">Stream Deck / горячие HTTP-запросы (GET, при включённом ADMIN_TOKEN добавьте <code>?token=…</code>): <code>/api/do/timer-toggle</code> · <code>/api/do/undo</code> · <code>/api/do/next-game</code> · <code>/api/do/swap-sides</code> · <code>/api/do/blue-plus</code> · <code>/api/do/red-plus</code> · <code>/api/do/scene-draft</code> (draft, lineup, ingame, starting, break, result, none) · <code>/api/do/clock-toggle</code></p>
+  </section>
+</div>
+
+<aside class="sidecol">
+  <section class="panel clockbox">
+    <small>ТАЙМЕР ФАЗЫ</small>
+    <div id="timer">00:30</div>
+    <div class="tbarc"><u id="tbarc"></u></div>
+    <div class="timer-actions"><button id="tToggle" class="btn primary">▶ Старт</button><button id="tReset" class="btn">↺ Сброс</button><button id="tPlus" class="btn">+10 с</button></div>
+  </section>
+
+  <section class="panel hero-panel">
+    <div class="panelhead"><div><span class="num">06</span><h2>Выбор героя</h2></div></div>
+    <div id="target" class="active-slot">Загрузка…</div>
+    <div id="playerPick" class="playerpick" hidden><label>Игрок на этом пике <select id="playerSel"></select></label></div>
+    <div class="searchwrap"><span>⌕</span><input id="heroSearch" placeholder="Поиск героя…" autocomplete="off"><kbd>/</kbd></div>
+    <div id="heroGrid" class="herogrid"><div class="loading">Загрузка героев…</div></div>
+    <div class="selected-actions"><button id="clearSlot" class="btn danger" disabled>Очистить слот</button><button id="autoSlot" class="btn" disabled>К авто-слоту</button></div>
+  </section>
+
+  <section class="panel quick">
+    <div class="panelhead"><div><span class="num">07</span><h2>Горячие клавиши</h2></div></div>
+    <p class="note"><kbd>Пробел</kbd> старт/пауза таймера · <kbd>Ctrl+Z</kbd> отмена · <kbd>/</kbd> поиск героя · <kbd>1</kbd>–<kbd>7</kbd> сцены (Скрыть, Скоро, Драфт, Составы, В игре, Перерыв, Итог)</p>
+  </section>
+</aside>
+</div>
+<footer>EXOTIC BROADCAST TOOLS <span>Локальное управление · без сторонних зависимостей</span></footer>
+</main>
+<div id="toast" class="toast"></div>
+<script src="/control.js"></script>
+</body>
+</html>
