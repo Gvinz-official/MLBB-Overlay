@@ -1,0 +1,28 @@
+name: Keep Render awake
+
+# Каждые 5 минут обращается к /health бота на Render, чтобы бесплатный сервис не засыпал.
+# Адрес задаётся переменной репозитория RENDER_URL (Settings → Secrets and variables → Actions → Variables),
+# например: https://your-service.onrender.com
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          if [ -z "$RENDER_URL" ]; then
+            echo "::error::Не задана переменная репозитория RENDER_URL"
+            exit 1
+          fi
+          # Если сервис спал, первый ответ идёт до минуты: даём время и повторяем
+          curl -fsS --retry 3 --retry-delay 15 --retry-all-errors --max-time 75 "${RENDER_URL%/}/health"
+          echo
