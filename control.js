@@ -277,7 +277,37 @@ async function loadBotTeams(force) {
     else botStatus(`Список пуст: ${j.warning || 'нет данных'}. Проверьте BOT_URL и BOT_ADMIN_TOKEN на сервере оверлея.`);
   } catch (e) { botStatus('Не удалось загрузить команды: ' + e.message); }
 }
-$('#botReload').addEventListener('click', () => loadBotTeams(true));
+// Пары из сетки бота: выбор пары сам подставляет синюю и красную команды
+let botPairs = [];
+const escOpt = s => String(s).replace(/[<>&"]/g, '');
+function fillPairSelect() {
+  const el = $('#botPair'), keep = el.value;
+  el.innerHTML = '<option value="">— выберите пару из сетки —</option>' + botPairs.map(p => `<option value="${escOpt(p.id)}">${escOpt(p.label)}</option>`).join('');
+  if (keep) el.value = keep;
+}
+function teamIdFor(team) {
+  let t = botTeams.find(x => x.name === team.name);
+  if (!t) { t = { ...team, id: 'pair-' + team.name }; botTeams.push(t); fillBotSelects(); }
+  return t.id;
+}
+async function loadBotPairs(force) {
+  try {
+    const r = await fetch('/api/bot/matches' + (force ? '?refresh=1' : ''), { headers: { 'X-Token': token }, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.status);
+    botPairs = j.matches || []; fillPairSelect();
+    $('#pairStatus').textContent = j.state && j.state !== 'locked' ? 'Сетка в боте ещё не закреплена — пар нет.'
+      : botPairs.length ? `Готовых пар: ${botPairs.length}${j.source === 'cache' ? ' (сохранённая копия: ' + j.warning + ')' : ''}.`
+      : (j.warning ? 'Пары не загрузились: ' + j.warning : 'Готовых пар нет: все матчи сыграны или ждут соперника.');
+  } catch (e) { $('#pairStatus').textContent = 'Не удалось загрузить пары: ' + e.message; }
+}
+$('#botPair').addEventListener('change', () => {
+  const p = botPairs.find(x => x.id === $('#botPair').value);
+  if (!p) return;
+  $('#botBlue').value = teamIdFor(p.blue);
+  $('#botRed').value = teamIdFor(p.red);
+});
+$('#botReload').addEventListener('click', () => { loadBotTeams(true); loadBotPairs(true); });
 $('#botApply').addEventListener('click', () => {
   const b = botTeams.find(t => t.id === $('#botBlue').value), r = botTeams.find(t => t.id === $('#botRed').value);
   if (!b || !r) return toast('Выберите обе команды');
@@ -334,6 +364,6 @@ async function init() {
     chip('#stServer', false, 'Нет соединения');
     $('#heroGrid').innerHTML = `<div class="loading">Не удалось подключиться к серверу.<br>Запусти start-windows.bat и обнови страницу.<br><small>${e.message}</small></div>`;
   }
-  pollHealth(); setInterval(pollHealth, 3000); loadBotTeams(false);
+  pollHealth(); setInterval(pollHealth, 3000); loadBotTeams(false).then(() => loadBotPairs(false));
 }
 init();

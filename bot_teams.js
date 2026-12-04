@@ -66,12 +66,12 @@ function normalize(raw) {
   }).filter(t => t.name).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 
-async function fetchRemote() {
+async function fetchRemote(what = 'teams') {
   if (!BOT_URL) throw new Error('BOT_URL не задан');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 70000);              // Render просыпается до ~60 с
   try {
-    const r = await fetch(`${BOT_URL}/api/overlay/teams`, { signal: ctl.signal, cache: 'no-store', headers: { 'X-Overlay-Key': BOT_KEY, 'Authorization': 'Bearer ' + BOT_KEY } });
+    const r = await fetch(`${BOT_URL}/api/overlay/${what}`, { signal: ctl.signal, cache: 'no-store', headers: { 'X-Overlay-Key': BOT_KEY, 'Authorization': 'Bearer ' + BOT_KEY } });
     if (r.status === 401 || r.status === 403) throw new Error('бот отказал в доступе: проверьте BOT_OVERLAY_KEY (= OVERLAY_KEY бота)');
     if (!r.ok) throw new Error('бот ответил ' + r.status);
     return await r.json();
@@ -95,6 +95,30 @@ async function getTeams(force) {
   }
 }
 
+/* Готовые пары из закреплённой сетки бота: обе команды известны, победителя нет. Синие — первая команда. */
+function normalizeMatches(raw) {
+  const list = raw && Array.isArray(raw.matches) ? raw.matches : [];
+  return list.map(m => {
+    const [blue] = normalize([m.blue || {}]), [red] = normalize([m.red || {}]);
+    if (!blue || !red) return null;
+    const when = m.starts ? ` · ${String(m.starts)}` : '';
+    const label = `Матч #${Number(m.no) || '?'} · ${String(m.round || '')}${when} — ${blue.name} vs ${red.name}`;
+    return { id: String(m.no), label: label.replace(/[<>]/g, ''), blue, red };
+  }).filter(Boolean);
+}
+let pairsMem = null, pairsAt = 0;
+async function getPairs(force) {
+  if (!force && pairsMem && Date.now() - pairsAt < FRESH_MS) return { state: pairsMem.state, matches: pairsMem.matches, source: 'live', at: pairsAt };
+  try {
+    const raw = await fetchRemote('matches');
+    pairsMem = { state: String(raw.state || ''), matches: normalizeMatches(raw) }; pairsAt = Date.now();
+    return { ...pairsMem, source: 'live', at: pairsAt };
+  } catch (e) {
+    if (pairsMem) return { ...pairsMem, source: 'cache', at: pairsAt, warning: e.message };
+    return { state: '', matches: [], source: 'none', at: 0, warning: e.message };
+  }
+}
+
 /* Подключается в server.js: вернёт true, если запрос обработан. */
 async function handle(req, res, url, send) {
   if (req.method === 'GET' && url.pathname === '/api/bot/teams') {
@@ -102,6 +126,10 @@ async function handle(req, res, url, send) {
     send(res, 200, data);
     return true;
   }
+  if (req.method === 'GET' && url.pathname === '/api/bot/matches') {
+    send(res, 200, await getPairs(url.searchParams.get('refresh') === '1'));
+    return true;
+  }
   return false;
 }
-module.exports = { handle, parsePlayers, nickOf, tagOf, normalize };
+module.exports = { handle, parsePlayers, nickOf, tagOf, normalize, normalizeMatches };

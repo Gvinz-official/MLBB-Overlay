@@ -51,6 +51,7 @@
   <section class="panel" id="botPanel">
     <div class="panelhead"><div><span class="num">02a</span><h2>Игра из регистрации</h2></div><button id="botReload" class="btn">↻ Обновить список</button></div>
     <div class="fields">
+      <label style="grid-column:1/-1">Пара из сетки<select id="botPair"></select></label>
       <label>Синяя команда<select id="botBlue"></select></label>
       <label>Красная команда<select id="botRed"></select></label>
     </div>
@@ -60,6 +61,7 @@
       <button id="winRed" class="btn">🏆 Победа красных</button>
     </div>
     <p class="note" id="botStatus">Загрузка списка команд…</p>
+    <p class="note" id="pairStatus"></p>
     <p class="note">«Начать игру» сбрасывает драфт, счёт и Fearless, затем подставляет названия, теги и 5 ников (порядок как в регистрации). Победа: +1 к счёту, затем сцена «Перерыв», а при победе в серии сцена «Итог».</p>
   </section>
 
