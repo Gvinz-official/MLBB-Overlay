@@ -1,0 +1,26 @@
+# Render Blueprint: New → Blueprint → выбрать этот репозиторий.
+services:
+  - type: web
+    name: exotic-mlbb-overlay
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step"
+    startCommand: node server.js
+    healthCheckPath: /health
+    # Не пересобирать при каждом коммите: деплой сбрасывает state.json (драфт и счёт) на бесплатном диске.
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST
+        value: 0.0.0.0
+      - key: OPEN_BROWSER
+        value: "0"
+      # Render сам сгенерирует длинный токен: смотреть в Dashboard → сервис → Environment.
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Эти два значения Render спросит при создании Blueprint.
+      - key: BOT_URL
+        sync: false
+      - key: BOT_ADMIN_TOKEN
+        sync: false

@@ -62,3 +62,8 @@ GET-запросы вида `http://127.0.0.1:8787/api/do/<команда>`: `ti
 
 ## Безопасность
 Токены не храните в репозитории. `ADMIN_TOKEN` задаётся только через переменную окружения.
+
+## Деплой на Render (Blueprint)
+New → Blueprint → выберите этот репозиторий → введите `BOT_URL` и `BOT_ADMIN_TOKEN`. `ADMIN_TOKEN` Render сгенерирует сам (Dashboard → сервис → Environment).
+Панель: `https://<сервис>.onrender.com/control?token=<ADMIN_TOKEN>`, оверлей для OBS: `https://<сервис>.onrender.com/overlay`.
+Автодеплой выключен специально, чтобы коммит не сбросил драфт во время трансляции: обновляйте вручную (Manual Deploy).
