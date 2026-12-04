@@ -274,7 +274,7 @@ async function loadBotTeams(force) {
     const when = j.at ? new Date(j.at).toLocaleTimeString('ru-RU') : '';
     if (j.source === 'live') botStatus(`Команд: ${botTeams.length}. Данные с бота, ${when}.`);
     else if (j.source === 'cache') botStatus(`Команд: ${botTeams.length}. Бот недоступен (${j.warning}), показана сохранённая копия от ${when}.`);
-    else botStatus(`Список пуст: ${j.warning || 'нет данных'}. Проверьте BOT_URL и BOT_ADMIN_TOKEN на сервере оверлея.`);
+    else botStatus(`Список пуст: ${j.warning || 'нет данных'}. Проверьте BOT_URL и BOT_OVERLAY_KEY на сервере оверлея.`);
   } catch (e) { botStatus('Не удалось загрузить команды: ' + e.message); }
 }
 // Пары из сетки бота: выбор пары сам подставляет синюю и красную команды
