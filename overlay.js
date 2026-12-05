@@ -9,6 +9,9 @@ const lockScene = (location.pathname.match(/^\/overlay\/(\w+)/) || [])[1] || par
 const soundOff = params.get('sound') === 'off';
 if (params.get('bg')) document.body.classList.add('bg');
 const stage = $('#stage');
+const decorOff = params.get('decor') === 'off';   // ?decor=off — убрать гирлянду и снег
+const snowOff = decorOff || params.get('snow') === 'off';
+document.body.classList.toggle('xmas', !decorOff);
 
 const BP = [1, 2, 3, 4, 5], RP = [9, 10, 11, 12, 13], BB = [6, 7, 8, 17, 18], RB = [14, 15, 16, 19, 20];
 const slotN = s => (s <= 5 ? s : s >= 9 && s <= 13 ? s - 8 : [6, 7, 8, 17, 18].includes(s) ? [6, 7, 8, 17, 18].indexOf(s) + 1 : [14, 15, 16, 19, 20].indexOf(s) + 1);
@@ -52,6 +55,71 @@ const SCENES_HTML = {
     <div class="scoreboard"><div class="sbx blue"><b data-bind="blue.name"></b></div><div class="sc"><span data-bind="blue.score"></span><i>:</i><span data-bind="red.score"></span></div><div class="sbx red"><b data-bind="red.name"></b></div></div></div>${bottombar()}`
 };
 stage.innerHTML = Object.entries(SCENES_HTML).map(([k, h]) => `<section class="scene" data-scene="${k}">${h}</section>`).join('');
+
+/* ---------- Новогодний декор: лес, гирлянда, снег ---------- */
+function forestSvg() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const layer = (base, minH, maxH, step, fill, snow) => {
+    let d = '', x = -40;
+    while (x < W + 60) {
+      const h = minH + rnd() * (maxH - minH), w = h * 0.46;
+      d += `<polygon points="${x - w},${base} ${x},${base - h} ${x + w},${base}" fill="${fill}"/>`;
+      d += `<polygon points="${x - w * .72},${base - h * .36} ${x},${base - h * 1.02} ${x + w * .72},${base - h * .36}" fill="${fill}"/>`;
+      if (snow) d += `<polygon points="${x - w * .26},${base - h * .84} ${x},${base - h * 1.02} ${x + w * .26},${base - h * .84}" fill="rgba(235,245,255,.55)"/>`;
+      x += step * (0.7 + rnd() * 0.7);
+    }
+    return d;
+  };
+  return `<svg class="forest" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3b33"/><stop offset="1" stop-color="#061a1c"/></linearGradient></defs>
+    <rect x="0" y="${H - 70}" width="${W}" height="70" fill="#dfeefa" opacity=".9"/>
+    ${layer(H - 52, 150, 300, 96, '#0a2e2c', false)}
+    ${layer(H - 36, 110, 220, 74, 'url(#fg)', true)}
+    <rect x="0" y="${H - 44}" width="${W}" height="44" fill="#eaf4fc"/>
+  </svg>`;
+}
+$$('.fullbg').forEach(el => el.insertAdjacentHTML('beforeend', forestSvg() + '<i class="moon"></i>'));
+
+function garlandSvg() {
+  const cols = ['#ff4a63', '#ffd36b', '#58e0a0', '#4cc3ff'];
+  const SW = 240, SAG = 50;
+  let wire = '', bulbs = '', n = 0;
+  for (let x0 = -40; x0 < W + SW; x0 += SW) {
+    wire += `<path d="M${x0},2 Q${x0 + SW / 2},${SAG} ${x0 + SW},2" fill="none" stroke="#10241f" stroke-width="3"/>`;
+    for (let i = 1; i <= 6; i++) {
+      const t = i / 7, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+      const x = a * x0 + b * (x0 + SW / 2) + c * (x0 + SW), y = a * 2 + b * SAG + c * 2;
+      const col = cols[n % 4], g = n % 3; n++;
+      bulbs += `<g class="bulb g${g}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="-3" y="0" width="6" height="6" fill="#10241f"/><circle cx="0" cy="13" r="15" fill="${col}" opacity=".22"/><ellipse cx="0" cy="13" rx="5.5" ry="8" fill="${col}"/><ellipse cx="-1.8" cy="10" rx="1.5" ry="2.6" fill="#fff" opacity=".55"/></g>`;
+    }
+  }
+  return `<svg class="garland" viewBox="0 0 ${W} 80" aria-hidden="true">${wire}${bulbs}</svg>`;
+}
+if (!decorOff) {
+  stage.insertAdjacentHTML('beforeend', garlandSvg() + (snowOff ? '' : '<canvas id="snow" width="1920" height="1080"></canvas>'));
+}
+
+function startSnow() {
+  const cv = $('#snow'); if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flakes = Array.from({ length: 150 }, () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, z, r: 1.2 + z * 3.4, vy: 22 + z * 70, ph: Math.random() * 6.28, sw: 12 + Math.random() * 26 }; });
+  let last = performance.now();
+  const frame = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      if (!reduce) { f.y += f.vy * dt; f.ph += dt * (0.6 + f.z); f.x += Math.sin(f.ph) * f.sw * dt + 8 * dt; }
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6;
+      ctx.globalAlpha = 0.35 + f.z * 0.6; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+startSnow();
 
 /* ---------- Индексы элементов ---------- */
 const binds = $$('[data-bind]').map(el => [el, el.dataset.bind.split('.')]);
