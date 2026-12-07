@@ -24,6 +24,7 @@ BASE_W, BASE_H = 2556, 1179          # размер кадра, под кото�
 ICON_A = os.environ.get('ICON_A', 'lords')   # что означает ЛЕВЫЙ значок: 'lords' или 'turtles'
 ICON_B = 'towers'                             # правый значок (подтверждено): башни
 CONFIRM = 3                                   # столько кадров подряд должно совпасть
+CAPS = {'towers': 11, 'lords': 12, 'turtles': 20, 'kills': 99}   # больше быть не может: значит, ошибка чтения
 MAX_JUMP = 3                                  # счётчик не может вырасти больше чем на это за раз
 
 # (x1, y1, x2, y2) в пикселях кадра BASE_W x BASE_H
@@ -199,6 +200,8 @@ def main():
                             api.act({'type': 'clock', 'op': 'pause'})
                     continue
                 side, k = key
+                if k in CAPS and ok > CAPS[k]:
+                    continue
                 prev = sent.get(key)
                 if prev == ok:
                     continue
