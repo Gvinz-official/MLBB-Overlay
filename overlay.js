@@ -31,7 +31,7 @@ const topbar = variant => `<div class="topbar">${teamBlock('blue')}<div class="m
 
 const stat = (side, label, path) => `<span class="pill ${side}"><i>${label}</i><b data-bind="${path}"></b></span>`;
 const sbTeam = side => `<div class="sbteam ${side}">${logo(side)}<span class="stag" data-bind="${side}.tag"></span><b class="kills" data-bind="stats.${side}.kills"></b></div>`;
-const sbStats = side => `<div class="sbst ${side}">${stat(side, 'TOWERS', `stats.${side}.towers`)}${stat(side, 'LORD', `stats.${side}.lords`)}${stat(side, 'TURTLE', `stats.${side}.turtles`)}${stat(side, 'GOLD', `gold.${side}`)}</div>`;
+const sbStats = side => `<div class="sbst ${side}">${stat(side, 'TOWERS', `stats.${side}.towers`)}${stat(side, 'LORD', `stats.${side}.lords`)}${stat(side, 'GOLD', `gold.${side}`)}</div>`;
 
 const SCENES_HTML = {
   draft: `<div class="shade"></div>${topbar('draft')}
