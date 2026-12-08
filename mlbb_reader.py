@@ -37,7 +37,7 @@ FIELDS = {
 }
 LETTER_TO_DIGIT = str.maketrans({'O': '0', 'o': '0', 'D': '0', 'Q': '0', 'I': '1', 'l': '1', '|': '1',
                                  'i': '1', 'S': '5', 's': '5', 'B': '8', 'Z': '2', 'z': '2', 'G': '6',
-                                 'g': '9', 'q': '9'})
+                                 'g': '9', 'q': '9', 'C': '0', 'c': '0'})
 
 
 # ---------------------------------------------------------------- распознавание
@@ -57,6 +57,30 @@ def prep(crop):
     return cv2.copyMakeBorder(out, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
 
 
+def prep_bright(crop):
+    """Запасной вариант: цифры светлые, а фон (трава, река) шумный — берём только самые яркие пиксели."""
+    c = cv2.resize(crop, None, fx=5, fy=5, interpolation=cv2.INTER_CUBIC)
+    L = cv2.GaussianBlur(cv2.cvtColor(c, cv2.COLOR_BGR2LAB)[..., 0], (3, 3), 0)
+    thr = max(np.percentile(L, 86), 0.72 * float(L.max()))
+    t = np.where(L >= thr, 0, 255).astype(np.uint8)          # чёрный текст на белом
+    n, lab, st, _ = cv2.connectedComponentsWithStats(255 - t, 8)
+    out = np.full_like(t, 255)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] >= 0.004 * t.size and st[i, cv2.CC_STAT_HEIGHT] >= 0.35 * t.shape[0]:
+            out[lab == i] = 0
+    return cv2.copyMakeBorder(out, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
+
+
+def ocr(crop, psms, name):
+    for pre in (prep, prep_bright):
+        for psm in psms:
+            s = pytesseract.image_to_string(pre(crop), config=f'--psm {psm}').strip().translate(LETTER_TO_DIGIT)
+            s = re.sub(r'[^0-9.]', '', s) if name.endswith('gold') else re.sub(r'[^0-9]', '', s)
+            if s.strip('.'):
+                return s.strip('.')
+    return ''
+
+
 def read_field(img, name):
     h, w = img.shape[:2]
     # интерфейс игры масштабируется по высоте экрана и центрируется по ширине
@@ -66,11 +90,8 @@ def read_field(img, name):
     crop = img[max(0, int(y1 * s)):int(y2 * s), max(0, cx(x1)):cx(x2)]
     if crop.size == 0:
         return ''
-    psm = 10 if name.endswith(('_A', '_B', 'kills')) else 7
-    s = pytesseract.image_to_string(prep(crop), config=f'--psm {psm}').strip().translate(LETTER_TO_DIGIT)
-    if name.endswith('gold'):                      # золото вида «13.9k»: оставляем точку
-        return re.sub(r'[^0-9.]', '', s).strip('.')
-    return re.sub(r'[^0-9]', '', s)               # двоеточие в времени не нужно: читаем ММСС
+    small = name.endswith(('_A', '_B', 'kills'))
+    return ocr(crop, (10, 8, 13) if small else (7, 6), name)    # золото: «13.9» с точкой; время: ММСС без двоеточия
 
 
 def parse_gold(g):
