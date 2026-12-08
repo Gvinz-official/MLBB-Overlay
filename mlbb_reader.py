@@ -68,7 +68,25 @@ def read_field(img, name):
         return ''
     psm = 10 if name.endswith(('_A', '_B', 'kills')) else 7
     s = pytesseract.image_to_string(prep(crop), config=f'--psm {psm}').strip().translate(LETTER_TO_DIGIT)
+    if name.endswith('gold'):                      # золото вида «13.9k»: оставляем точку
+        return re.sub(r'[^0-9.]', '', s).strip('.')
     return re.sub(r'[^0-9]', '', s)               # двоеточие в времени не нужно: читаем ММСС
+
+
+def parse_gold(g):
+    """'13.9' → 13.9 (тыс.); '139' (точка потерялась) → 13.9; '13900' → 13.9; иначе None."""
+    try:
+        if '.' in g:
+            v = float(g)
+        elif g.isdigit() and len(g) == 3:
+            v = int(g) / 10
+        elif g.isdigit() and 4 <= len(g) <= 5:
+            v = int(g) / 1000
+        else:
+            return None
+    except ValueError:
+        return None
+    return round(v, 1) if 0 < v < 300 else None
 
 
 def parse_frame(img):
@@ -83,8 +101,7 @@ def parse_frame(img):
         out[(side, 'kills')] = small(raw[f'{side}_kills'])
         out[(side, 'towers' if ICON_B == 'towers' else ICON_B)] = small(raw[f'{side}_B'])
         out[(side, ICON_A)] = small(raw[f'{side}_A'])
-        g = raw[f'{side}_gold']
-        out[(side, 'gold')] = round(int(g) / 1000, 1) if g.isdigit() and 3 <= len(g) <= 5 else None
+        out[(side, 'gold')] = parse_gold(raw[f'{side}_gold'])
     t = raw['time']
     secs = None
     if t.isdigit() and len(t) == 4 and int(t[2:]) < 60:
@@ -123,13 +140,13 @@ class Api:
         self.base, self.token = base.rstrip('/'), token
 
     def get_state(self):
-        with urllib.request.urlopen(self.base + '/api/state', timeout=5) as r:
+        with urllib.request.urlopen(self.base + '/api/state', timeout=30) as r:
             return json.load(r)
 
     def act(self, action):
         req = urllib.request.Request(self.base + '/api/action', data=json.dumps(action).encode(),
                                      headers={'Content-Type': 'application/json', 'X-Token': self.token}, method='POST')
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
 
 
@@ -223,7 +240,7 @@ def main():
                 sent[key] = ok
         except KeyboardInterrupt:
             return
-        except (urllib.error.URLError, RuntimeError, subprocess.TimeoutExpired) as e:
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as e:   # сеть, таймаут Render, adb
             print('Ошибка:', e)
         time.sleep(max(0.0, a.interval - (time.time() - t0)))
 
