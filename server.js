@@ -53,7 +53,8 @@ function loadHeroes() {
     const id = f.replace(/\.[^.]+$/, '');
     const n = names[id];
     const name = typeof n === 'string' ? n : (n && n.name) || id.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    return { id, name, img: '/Assets/HeroPick/' + f, role: (n && n.role) || '', alias: (n && Array.isArray(n.alias)) ? n.alias : [] };
+    const ban = fs.existsSync(path.join(ROOT, 'Assets', 'HeroBan', f)) ? '/Assets/HeroBan/' + f : '';
+    return { id, name, img: '/Assets/HeroPick/' + f, ban, role: (n && n.role) || '', alias: (n && Array.isArray(n.alias)) ? n.alias : [] };
   }).filter(h => h.id.toLowerCase() !== 'idle').sort((a, b) => a.name.localeCompare(b.name, 'en'));
   HERO_BY_ID.clear();
   HEROES.forEach(h => HERO_BY_ID.set(h.id, h));
@@ -166,7 +167,7 @@ function view() {
   const slots = {}, slotPlayer = {}, slotPlayerIdx = {};
   for (let i = 1; i <= 20; i++) {
     const h = state.slots[i] ? HERO_BY_ID.get(state.slots[i]) : null;
-    slots[i] = h ? { id: h.id, name: h.name, img: h.img } : null;
+    slots[i] = h ? { id: h.id, name: h.name, img: h.img, ban: h.ban || '' } : null;
     if (SLOT_INFO[i].type === 'pick') {
       const idx = state.slotPlayers[i] ?? defaultPlayer(i);
       slotPlayerIdx[i] = idx;
@@ -488,7 +489,7 @@ const server = http.createServer(async (req, res) => {
       if (err || !stat.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Файл не найден'); }
       const ext = path.extname(file).toLowerCase();
       const dynamic = ['.html', '.js', '.css'].includes(ext) || /^\/Assets\/(Logos|Brand)\//.test(decoded);
-      const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': dynamic ? 'no-cache' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' };
+      const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': dynamic ? 'no-cache' : (/^\/Assets\/Hero(Pick|Ban)\//.test(decoded) ? 'public, max-age=604800, immutable' : 'public, max-age=86400'), 'X-Content-Type-Options': 'nosniff' };
       if (ext === '.svg') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
       res.writeHead(200, headers);
       if (req.method === 'HEAD') return res.end();

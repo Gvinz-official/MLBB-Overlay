@@ -179,6 +179,24 @@ const fillPips = (el, side, v) => {
   el._k = key;
   el.innerHTML = Array.from({ length: v.winsNeeded }, (_, i) => `<span class="pip${i < v[side].score ? ' on' : ''}"></span>`).join('');
 };
+/* Предзагрузка: все картинки героев грузятся и декодируются заранее, поэтому на экране они появляются сразу и целиком */
+const imgCache = new Map();
+function preload(src) {
+  let im = imgCache.get(src);
+  if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; imgCache.set(src, im); }
+  return im;
+}
+async function preloadHeroes() {
+  try {
+    const hs = await (await fetch('/api/heroes', { cache: 'force-cache' })).json();
+    const srcs = [];
+    for (const h of hs) { if (h.ban) srcs.push(h.ban); srcs.push(h.img); }
+    let i = 0;
+    const worker = async () => { while (i < srcs.length) { try { await preload(srcs[i++]).decode(); } catch { /* пропускаем битую */ } } };
+    await Promise.all(Array.from({ length: 6 }, worker));
+  } catch { /* сервер пока недоступен: картинки подгрузятся по требованию */ }
+}
+
 function updateCard(el, v) {
   const slot = Number(el.dataset.slot), h = v.slots[slot], isBan = el.classList.contains('ban');
   const key = h ? h.id : '';
@@ -186,9 +204,15 @@ function updateCard(el, v) {
     const first = el._k === undefined;
     el._k = key;
     const img = el.firstElementChild;
-    if (h) { img.src = h.img; img.alt = h.name; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
-    el.classList.toggle('filled', Boolean(h));
-    if (h && !first) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
+    const src = h ? (isBan && h.ban ? h.ban : h.img) : '';
+    const apply = () => {
+      if (el._k !== key) return;                      // за это время слот уже сменился
+      if (h) { img.src = src; img.alt = h.name; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+      el.classList.toggle('filled', Boolean(h));
+      if (h && !first) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
+    };
+    if (!h) apply();
+    else { const im = preload(src); if (im.complete && im.naturalWidth) apply(); else im.decode().then(apply, apply); }
   }
   const pl = isBan ? '' : (v.slotPlayer[slot] || '');
   const hn = h ? h.name : '';
@@ -267,4 +291,5 @@ async function boot() {
     finally { busy = false; }
   }, 1000);
 }
+preloadHeroes();
 boot();

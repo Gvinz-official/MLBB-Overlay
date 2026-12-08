@@ -97,15 +97,19 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 .card.reveal img { animation: portrait .55s ease-out both; }
 .card.pick.filled { border-color: var(--c); }
 
-.card.ban { width: 88px; height: 88px; border-radius: 50%; }
-.card.ban img { object-position: 50% 16%; transform: scale(1.35); transform-origin: 50% 18%; filter: grayscale(1) brightness(.62); }
-.card.ban .ph { font-size: 26px; }
-.card.ban:not(.filled) { border-style: dashed; background: rgba(8,24,34,.7); }
-.card.ban.filled::after { content: ''; position: absolute; left: -10%; top: calc(50% - 3px); width: 120%; height: 6px; border-radius: 3px; background: var(--candy); background-size: 25px 25px; transform: rotate(-38deg); box-shadow: 0 0 10px var(--berry); z-index: 3; }
-.card.ban .plate { display: none; }
+.card.ban { width: 130px; height: 130px; border-radius: 20px; border: 3px solid rgba(255,255,255,.3); background: #0a1c28; }
+.card.ban img { object-position: 50% 0; filter: grayscale(.8) brightness(.82) contrast(1.05); }
+.card.ban .ph { font-size: 34px; }
+.card.ban:not(.filled) { border-style: dashed; background: rgba(8,24,34,.72); }
+.card.ban.filled { border-color: var(--red); box-shadow: 0 8px 18px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.5); }
+.card.ban.filled::after { content: ''; position: absolute; left: -12%; top: calc(50% - 3px); width: 124%; height: 6px; border-radius: 3px; opacity: .93; background: var(--candy); background-size: 25px 25px; transform: rotate(-38deg); box-shadow: 0 0 10px var(--berry), 0 2px 4px rgba(0,0,0,.5); z-index: 3; }
+.card.ban .plate { padding: 22px 4px 6px; background: linear-gradient(0deg, rgba(3,12,20,.92) 40%, rgba(3,12,20,0)); }
+.card.ban .pl { display: none; }
+.card.ban .hn { font-size: 13px; letter-spacing: 1px; color: #fff; }
+.card.ban .tagx { top: 8px; font-size: 11px; letter-spacing: 2px; padding: 3px 9px; }
 .card.ban.reveal::after { animation: slash .4s .15s ease-out both; }
 
-.bans { position: absolute; top: 178px; display: flex; align-items: center; gap: 8px; }
+.bans { position: absolute; top: 176px; display: flex; align-items: center; gap: 10px; }
 .bans.blue { left: 24px; --c: var(--blue); } .bans.red { right: 24px; flex-direction: row-reverse; --c: var(--red); }
 .bans .lbl { writing-mode: vertical-rl; font-size: 13px; letter-spacing: 5px; font-weight: 800; color: var(--c); }
 .picks { position: absolute; bottom: 74px; display: flex; gap: 12px; }
