@@ -137,8 +137,11 @@ ADB_TARGET = ''          # например 192.168.240.112:5555 (для Waydroi
 
 def adb_connect():
     if ADB_TARGET:
-        r = subprocess.run(['adb', 'connect', ADB_TARGET], capture_output=True, timeout=10, text=True)
-        print('adb connect:', (r.stdout or r.stderr).strip())
+        try:
+            r = subprocess.run(['adb', 'connect', ADB_TARGET], capture_output=True, timeout=10, text=True)
+            print('adb connect:', (r.stdout or r.stderr).strip())
+        except subprocess.TimeoutExpired:
+            print(f'adb connect {ADB_TARGET}: нет ответа. Запущен ли Waydroid (waydroid status) и тот ли IP?')
 
 
 def grab_adb():
