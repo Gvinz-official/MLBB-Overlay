@@ -166,6 +166,7 @@ def main():
 
     api = Api(a.server, a.token)
     stable, sent = Stable(), {}
+    last_raw_t = None                           # прошлое чтение времени (оно меняется каждую секунду)
     game_t, game_t_changed = None, time.time()
     print(f'Левый значок = {ICON_A}, правый = {ICON_B}. Сервер: {a.server}. Ctrl+C — выход.')
 
@@ -181,7 +182,14 @@ def main():
                 print(json.dumps(shown, ensure_ascii=False, indent=1))
                 return
             for key, val in vals.items():
-                ok = stable.feed(key, val)
+                if key == 'time':
+                    # время идёт вперёд: подтверждаем двумя чтениями подряд с разницей 0..3 с (не тремя одинаковыми)
+                    if val is None:
+                        continue
+                    ok = val if (last_raw_t is not None and 0 <= val - last_raw_t <= 3) else None
+                    last_raw_t = val
+                else:
+                    ok = stable.feed(key, val)
                 if ok is None:
                     continue
                 if key == 'time':
