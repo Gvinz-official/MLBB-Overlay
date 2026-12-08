@@ -74,13 +74,23 @@ def prep_bright(crop):
 
 
 def ocr(crop, psms, name):
+    """Читаем двумя способами подготовки картинки. Для маленьких счётчиков результаты должны совпасть:
+    если они расходятся, значение не принимаем (лучше пропустить кадр, чем показать чужую цифру)."""
+    gold = name.endswith('gold')
+    res = []
     for pre in (prep, prep_bright):
+        got = ''
         for psm in psms:
             s = pytesseract.image_to_string(pre(crop), config=f'--psm {psm}').strip().translate(LETTER_TO_DIGIT)
-            s = re.sub(r'[^0-9.]', '', s) if name.endswith('gold') else re.sub(r'[^0-9]', '', s)
+            s = re.sub(r'[^0-9.]', '', s) if gold else re.sub(r'[^0-9]', '', s)
             if s.strip('.'):
-                return s.strip('.')
-    return ''
+                got = s.strip('.')
+                break
+        res.append(got)
+    a, b = res
+    if name.endswith(('_A', '_B', 'kills')):
+        return '' if (a and b and a != b) else (a or b)
+    return a or b
 
 
 def read_field(img, name):
