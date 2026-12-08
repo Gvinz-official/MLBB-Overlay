@@ -286,6 +286,11 @@ function runAction(a) {
       break;
     }
     case 'clear': clearSlot(Number(a.slot)); break;
+    case 'batch': {   // несколько действий одним запросом (читалка экрана: меньше задержка)
+      if (!Array.isArray(a.actions) || a.actions.length > 40) throw new Fail('batch: нужен массив actions (до 40)');
+      for (const x of a.actions) { if (x && x.type === 'batch') throw new Fail('batch внутри batch нельзя'); runAction(x); }
+      break;
+    }
     case 'clearDraft': pushUndo(); state.slots = emptySlots(); state.slotPlayers = {}; state.step = 0; setTimer(state.times.ban, false); break;
     case 'undo': undo(); break;
     case 'nextGame': nextGame(); break;

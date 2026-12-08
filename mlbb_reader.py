@@ -17,13 +17,15 @@ EXOTIC MLBB — считыватель статистики с экрана иг
   python3 mlbb_reader.py --token ... --dry                   # только читать и печатать
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np, pytesseract
 
 # ---------------------------------------------------------------- настройки
 BASE_W, BASE_H = 2556, 1179          # размер кадра, под который заданы области
 ICON_A = os.environ.get('ICON_A', 'lords')   # что означает ЛЕВЫЙ значок: 'lords' или 'turtles'
 ICON_B = 'towers'                             # правый значок (подтверждено): башни
-CONFIRM = 3                                   # столько кадров подряд должно совпасть
+CONFIRM = int(os.environ.get('CONFIRM', '2'))                                   # столько кадров подряд должно совпасть
 CAPS = {'towers': 11, 'lords': 12, 'turtles': 20, 'kills': 99}   # больше быть не может: значит, ошибка чтения
 MAX_JUMP = 3                                  # счётчик не может вырасти больше чем на это за раз
 
@@ -112,7 +114,8 @@ def parse_gold(g):
 
 def parse_frame(img):
     """Возвращает словарь значений; None = не удалось прочитать."""
-    raw = {k: read_field(img, k) for k in FIELDS}
+    with ThreadPoolExecutor(max_workers=6) as ex:           # поля читаются параллельно: кадр обрабатывается в разы быстрее
+        raw = dict(zip(FIELDS, ex.map(lambda k: read_field(img, k), FIELDS)))
     out = {}
 
     def small(s):
@@ -167,6 +170,24 @@ class Api:
         with urllib.request.urlopen(self.base + '/api/state', timeout=30) as r:
             return json.load(r)
 
+    batch_ok = True
+
+    def act_many(self, actions):
+        """Одним запросом; если сервер старый (без batch) — по одному."""
+        if len(actions) == 1 or not self.batch_ok:
+            for x in actions:
+                self.act(x)
+            return
+        try:
+            self.act({'type': 'batch', 'actions': actions})
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            self.batch_ok = False
+            print('Сервер без batch (старая версия): отправляю по одному. Обновите деплой на Render.')
+            for x in actions:
+                self.act(x)
+
     def act(self, action):
         req = urllib.request.Request(self.base + '/api/action', data=json.dumps(action).encode(),
                                      headers={'Content-Type': 'application/json', 'X-Token': self.token}, method='POST')
@@ -207,9 +228,25 @@ def main():
 
     api = Api(a.server, a.token)
     stable, sent = Stable(), {}
-    last_raw_t = None                           # прошлое чтение времени (оно меняется каждую секунду)
+    recent = {}                                  # последние чтения «живых» значений (время, золото): они меняются каждую секунду
     game_t, game_t_changed = None, time.time()
+    clk = {'val': None, 'at': 0.0, 'running': False}
+    if not a.dry and not a.once:
+        try:
+            c = api.get_state().get('clock', {})
+            clk.update(val=c.get('seconds'), at=time.time(), running=bool(c.get('running')))
+        except (OSError, ValueError):
+            pass
     print(f'Левый значок = {ICON_A}, правый = {ICON_B}. Сервер: {a.server}. Ctrl+C — выход.')
+
+    def follow(key, val, lo, hi):
+        """Живое значение принимается, если оно близко к одному из двух прошлых чтений (рост в пределах lo..hi)."""
+        if val is None:
+            return None
+        hist = recent.setdefault(key, deque(maxlen=2))
+        ok = any(-lo <= val - p <= hi for p in hist)
+        hist.append(val)
+        return val if ok else None
 
     while True:
         t0 = time.time()
@@ -222,33 +259,30 @@ def main():
                 shown = {f'{k[0]}.{k[1]}' if isinstance(k, tuple) else k: v for k, v in vals.items()}
                 print(json.dumps(shown, ensure_ascii=False, indent=1))
                 return
+            now = time.time()
+            updates, notes, commit = [], [], {}
             for key, val in vals.items():
                 if key == 'time':
-                    # время идёт вперёд: подтверждаем двумя чтениями подряд с разницей 0..3 с (не тремя одинаковыми)
-                    if val is None:
+                    ok = follow(key, val, 0, 3)
+                    if ok is None:
                         continue
-                    ok = val if (last_raw_t is not None and 0 <= val - last_raw_t <= 3) else None
-                    last_raw_t = val
-                else:
-                    ok = stable.feed(key, val)
-                if ok is None:
-                    continue
-                if key == 'time':
                     if ok != game_t:
-                        game_t, game_t_changed = ok, time.time()
-                    st = api.get_state() if not a.dry else {'clock': {'seconds': ok, 'running': True}}
-                    clk = st.get('clock', {})
-                    moving = time.time() - game_t_changed < 4
-                    if not a.dry:
-                        if abs(clk.get('seconds', 0) - ok) > 2:
-                            api.act({'type': 'clock', 'op': 'set', 'value': ok})
-                            print(f'время → {ok // 60:02d}:{ok % 60:02d}')
-                        if moving and not clk.get('running'):
-                            api.act({'type': 'clock', 'op': 'start'})
-                        elif not moving and clk.get('running'):
-                            api.act({'type': 'clock', 'op': 'pause'})
+                        game_t, game_t_changed = ok, now
+                    moving = now - game_t_changed < 4
+                    est = None if clk['val'] is None else clk['val'] + ((now - clk['at']) if clk['running'] else 0)
+                    if est is None or abs(est - ok) > 2:
+                        updates.append({'type': 'clock', 'op': 'set', 'value': ok})
+                        notes.append(f'время → {ok // 60:02d}:{ok % 60:02d}')
+                        est = ok
+                    if moving != clk['running']:
+                        updates.append({'type': 'clock', 'op': 'start' if moving else 'pause'})
+                        clk['running'] = moving
+                    clk.update(val=est, at=now)
                     continue
                 side, k = key
+                ok = follow(key, val, 0.3, 2.0) if k == 'gold' else stable.feed(key, val)
+                if ok is None:
+                    continue
                 if k in CAPS and ok > CAPS[k]:
                     continue
                 prev = sent.get(key)
@@ -256,12 +290,20 @@ def main():
                     continue
                 if k != 'gold' and prev is not None and not (0 <= ok - prev <= MAX_JUMP):
                     continue                    # счётчик не уменьшается и не прыгает: это ошибка чтения
+                updates.append({'type': 'stat', 'side': side, 'key': k, 'value': ok})
+                notes.append(f'{side} {k} = {ok}')
+                commit[key] = ok
+            if updates:
                 if a.dry:
-                    print(f'[dry] {side} {k} = {ok}')
+                    for n in notes:
+                        print('[dry]', n)
                 else:
-                    api.act({'type': 'stat', 'side': side, 'key': k, 'value': ok})
-                    print(f'{side} {k} = {ok}')
-                sent[key] = ok
+                    api.act_many(updates)
+                    for n in notes:
+                        print(n)
+                sent.update(commit)
+            if time.time() - t0 > 3:
+                print(f'(кадр обрабатывается {time.time() - t0:.1f} с — медленно; сервер далеко или компьютер перегружен)')
         except KeyboardInterrupt:
             return
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as e:   # сеть, таймаут Render, adb
