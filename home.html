@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXOTIC · Оверлей для драфта MLBB</title>
+<style>
+  :root { --bg: #07161f; --card: #0d2430; --line: #1f4152; --txt: #eaf4fb; --dim: #8fb0c4; --gold: #ffd36b; --ok: #58e0a0; --bad: #ff5470; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at 50% -10%, #12485a, var(--bg) 60%); color: var(--txt); font: 15px/1.5 'Segoe UI', Bahnschrift, Arial, sans-serif; min-height: 100vh; }
+  main { max-width: 760px; margin: 0 auto; padding: 8vh 18px 60px; }
+  h1 { margin: 0 0 8px; font-size: clamp(30px, 6vw, 46px); line-height: 1.05; letter-spacing: .5px; }
+  .sub { color: var(--dim); margin: 0 0 28px; max-width: 54ch; font-size: 17px; }
+  .make { display: flex; flex-wrap: wrap; gap: 10px; }
+  input { flex: 1 1 240px; background: #06141c; border: 1px solid var(--line); color: var(--txt); border-radius: 12px; padding: 14px 16px; font: inherit; font-size: 16px; }
+  button { background: #123447; color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--gold); }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button.primary { background: var(--gold); color: #1c1400; border-color: var(--gold); font-weight: 700; font-size: 17px; padding: 14px 26px; border-radius: 12px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .err { color: var(--bad); min-height: 22px; margin: 8px 2px 0; }
+  h2 { font-size: 18px; margin: 34px 0 12px; }
+  .room { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+  .room.fresh { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,211,107,.15); }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .head h3 { margin: 0; font-size: 19px; } .slug { color: var(--dim); font-size: 13px; }
+  .row { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; margin: 6px 0; }
+  .row label { color: var(--dim); font-size: 13px; }
+  code { background: #06141c; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; overflow-x: auto; white-space: nowrap; display: block; }
+  .tools { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .keep { color: var(--gold); font-size: 13px; margin: 10px 0 0; }
+  .foot { color: var(--dim); font-size: 13px; margin-top: 36px; }
+  .foot a { color: var(--dim); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #123447; border: 1px solid var(--gold); padding: 10px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Оверлей для драфта Mobile Legends</h1>
+  <p class="sub">Создайте свою комнату: получите ссылку для OBS и панель управления. Банить, пикать и вести счёт можно сразу.</p>
+  <form class="make" id="form">
+    <input id="name" placeholder="Название комнаты, например «Иван»" maxlength="40" autocomplete="off">
+    <button class="primary" id="create" type="submit">Создать комнату</button>
+  </form>
+  <div class="err" id="err" role="alert"></div>
+  <div id="mine"></div>
+  <p class="foot"><a href="/control">Основная панель</a> · <a href="/rooms">Администратор</a></p>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY = 'exoticMyRooms';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let toastTimer;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const save = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* приватный режим: комнаты просто не запомнятся */ } };
+
+function card(r, fresh) {
+  const o = location.origin, ov = o + '/r/' + r.slug + '/overlay', ctl = o + '/r/' + r.slug + '/control?token=' + r.token;
+  const line = (label, v) => `<div class="row"><label>${label}</label><code>${esc(v)}</code><button data-copy="${esc(v)}">Копировать</button></div>`;
+  return `<section class="room${fresh ? ' fresh' : ''}" data-slug="${esc(r.slug)}">
+    <div class="head"><h3>${esc(r.name)}</h3><span class="slug">${esc(r.slug)}</span></div>
+    ${line('Для OBS (1920×1080)', ov)}${line('Панель управления', ctl)}${line('Токен', r.token)}
+    <div class="tools"><a href="${esc(ctl)}"><button type="button">Открыть панель</button></a><button data-forget type="button">Убрать из списка</button></div>
+    ${fresh ? '<p class="keep">Сохраните ссылку на панель: в ней токен комнаты. На этом устройстве комната останется в списке ниже.</p>' : ''}
+  </section>`;
+}
+function draw(freshSlug) {
+  const l = load();
+  $('#mine').innerHTML = l.length ? '<h2>Ваши комнаты</h2>' + l.map(r => card(r, r.slug === freshSlug)).join('') : '';
+}
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = $('#create'); b.disabled = true; $('#err').textContent = '';
+  try {
+    const r = await fetch('/api/rooms/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('#name').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Ошибка ' + r.status);
+    const l = load(); l.unshift({ slug: j.room.slug, name: j.room.name, token: j.room.token }); save(l);
+    $('#name').value = ''; draw(j.room.slug);
+    document.querySelector('.room.fresh')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) { $('#err').textContent = err.message; }
+  b.disabled = false;
+});
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast('Скопировано'); } catch { toast(c.dataset.copy); } return; }
+  if (e.target.closest('[data-forget]')) {
+    const slug = e.target.closest('.room').dataset.slug;
+    if (!confirm('Убрать комнату из списка? Сама комната останется, но ссылку с токеном вы больше здесь не увидите.')) return;
+    save(load().filter(r => r.slug !== slug)); draw();
+  }
+});
+draw();
+</script>
+</body>
+</html>

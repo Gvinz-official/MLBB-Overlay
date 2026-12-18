@@ -420,6 +420,8 @@ function publish() {
    Сервер однопоточный, а каждая операция над состоянием синхронна, поэтому достаточно «войти» в комнату:
    enterRoom подставляет её данные в рабочие переменные. Вызывать нужно после каждого await. */
 const rooms = new Map();
+const newRoomLog = new Map();   // ip -> время созданных комнат (ограничение 5 в час)
+const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 30;
 let cur = null, MAIN = null;
 function makeRoom(slug, name, token, file) {
   return { slug, name, token, file, state: defaults(), timerEnd: 0, clockStart: 0, undo: [], clients: new Map(), saveTimer: null, lastSec: -1, created: Date.now() };
@@ -492,10 +494,11 @@ function anyAuthed(req, url) {
   return Boolean(g) && [...rooms.values()].some(r => r !== MAIN && sameStr(g, r.token));
 }
 function resolveStatic(p) {
-  if (p === '/' || p === '/control') p = '/control.html';
+  if (p === '/control') p = '/control.html';
+  else if (p === '/') p = '/home.html';
   else if (p === '/rooms') p = '/rooms.html';
   else if (p === '/overlay' || p.startsWith('/overlay/')) p = '/overlay.html';
-  if (!(/^\/(control|overlay|rooms)\.(html|css|js)$/.test(p) || /^\/(Assets|fonts)\//.test(p))) return null;
+  if (!(/^\/(control|overlay|rooms|home)\.(html|css|js)$/.test(p) || /^\/(Assets|fonts)\//.test(p))) return null;
   const full = path.resolve(ROOT, '.' + p);
   return full.startsWith(ROOT + path.sep) ? full : null;
 }
@@ -514,12 +517,25 @@ const server = http.createServer(async (req, res) => {
     if (rm) {
       room = rooms.get(rm[1]);
       if (!room) return send(res, 404, { error: 'Такой комнаты нет. Проверьте ссылку у администратора.' });
-      pathname = rm[2] || '/'; url.pathname = pathname;
+      pathname = (rm[2] && rm[2] !== '/') ? rm[2] : '/control'; url.pathname = pathname;
     }
     if (req.method === 'GET' && pathname === '/health') {
       let overlays = 0, controls = 0;
       for (const r of (rm ? [room] : rooms.values())) for (const role of r.clients.values()) role === 'overlay' ? overlays++ : controls++;   // в комнате — только её клиенты
       return send(res, 200, { ok: true, service: 'EXOTIC Draft Pick PRO', version: VERSION, rooms: rooms.size, overlays, controls, auth: Boolean(TOKEN) });
+    }
+    // ---- «Создать комнату» с главной страницы: без входа, токен выдаётся сразу ----
+    if (req.method === 'POST' && pathname === '/api/rooms/new' && !rm) {
+      if (process.env.PUBLIC_ROOMS === 'off') return send(res, 403, { error: 'Самостоятельное создание комнат отключено. Обратитесь к администратору.' });
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      const now = Date.now(), hist = (newRoomLog.get(ip) || []).filter(t => now - t < 3600e3);
+      if (hist.length >= 5) throw new Fail('Слишком много новых комнат с вашего адреса. Попробуйте через час.', 429);
+      if (rooms.size >= MAX_ROOMS) throw new Fail('Свободных комнат нет. Сообщите администратору.', 429);
+      const body = await readJson(req);
+      const name = cleanText(body.name, 40) || 'Комната';
+      const r = addRoom(makeSlug(name, ''), name, crypto.randomBytes(12).toString('hex'));
+      saveRooms(); hist.push(now); newRoomLog.set(ip, hist);
+      return send(res, 200, { ok: true, room: roomInfo(r) });
     }
     // ---- управление комнатами (только админ) ----
     if (pathname === '/api/rooms' || pathname.startsWith('/api/rooms/')) {
@@ -528,7 +544,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
       const body = await readJson(req);
       if (pathname === '/api/rooms') {
-        if (rooms.size >= 30) throw new Fail('Слишком много комнат (максимум 30)');
+        if (rooms.size >= MAX_ROOMS) throw new Fail('Слишком много комнат (максимум ' + MAX_ROOMS + ')');
         const name = cleanText(body.name, 40) || 'Комната';
         const r = addRoom(makeSlug(name, body.slug), name, crypto.randomBytes(12).toString('hex'));
         saveRooms();
