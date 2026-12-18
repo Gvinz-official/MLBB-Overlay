@@ -256,3 +256,22 @@ body[data-theme="gold"] .tname b, body[data-theme="gold"] .stag { letter-spacing
 body[data-theme="gold"] .big { background: linear-gradient(180deg, #fff3c4, #ffc93d 55%, #b57a12); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 0 rgba(60,35,0,.55)); }
 body[data-theme="gold"] .card.pick, body[data-theme="gold"] .card.ban { border-color: rgba(255,201,61,.55); }
 body[data-theme="gold"] .card.pick.filled, body[data-theme="gold"] .card.ban.filled { border-color: var(--c, var(--gold)); }
+
+/* ---- Багровая ночь: чёрный, фиолетовый и алый. Синяя сторона = фиолетовая, красная = алая ---- */
+body[data-theme="crimson"] {
+  --blue: #a66bff; --blue2: #2b1356; --red: #ff2d55; --red2: #4a0a1f; --glass: rgba(10,4,18,.94); --brand: #e8d6ff; --gold: #ff6b93; --frost: #fcf5ff;
+  --r: 12px; --rc: 10px; --rb: 14px; --rs: 12px; --edge: rgba(176,107,255,.45);
+  --mid-top: rgba(34,10,52,.98); --mid-glow: rgba(255,45,85,.24); --card-a: #2c1050; --card-b: #090310;
+  --bar-l: rgba(84,8,34,.95); --bar-r: rgba(44,14,86,.95);
+  --full-bg: radial-gradient(ellipse at 50% 18%, #3d1366 0, #180827 48%, #060209 100%);
+  --candy: repeating-linear-gradient(135deg, #ff2d55 0 9px, #14031c 9px 18px);
+  --clip: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+body[data-theme="crimson"] .fullbg::before {
+  background: repeating-linear-gradient(115deg, transparent 0 90px, rgba(255,45,85,.05) 90px 92px),
+    radial-gradient(circle at 12% 20%, rgba(166,107,255,.3), transparent 38%), radial-gradient(circle at 88% 78%, rgba(255,45,85,.3), transparent 40%); }
+body[data-theme="crimson"] .tname b, body[data-theme="crimson"] .stag, body[data-theme="crimson"] .big { letter-spacing: 2px; }
+body[data-theme="crimson"] .tscore, body[data-theme="crimson"] .kills { text-shadow: 0 0 24px var(--c), 0 0 5px var(--c); }
+body[data-theme="crimson"] .big { text-shadow: 0 4px 0 rgba(30,0,20,.6), 0 0 46px rgba(255,45,85,.55); }
+body[data-theme="crimson"] .card.pick, body[data-theme="crimson"] .card.ban { border-color: rgba(176,107,255,.5); }
+body[data-theme="crimson"] .card.pick.filled, body[data-theme="crimson"] .card.ban.filled { border-color: var(--c, var(--red)); }

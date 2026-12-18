@@ -25,7 +25,7 @@ const MIME = {
 };
 
 /* ---------- Драфт: слоты и порядок ---------- */
-const THEMES = ['xmas', 'esports', 'clean', 'gold'];
+const THEMES = ['xmas', 'esports', 'clean', 'gold', 'crimson'];
 const SCENES = ['none', 'starting', 'draft', 'lineup', 'ingame', 'break', 'result'];
 const BLUE_PICKS = [1, 2, 3, 4, 5], RED_PICKS = [9, 10, 11, 12, 13];
 const BLUE_BANS = [6, 7, 8, 17, 18], RED_BANS = [14, 15, 16, 19, 20];
