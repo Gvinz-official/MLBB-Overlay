@@ -2,9 +2,11 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+const BASE = (location.pathname.match(/^\/r\/[a-z0-9_-]+/) || [''])[0];       // /r/<комната> или пусто (основная)
+const TOKEN_KEY = 'exoticToken' + BASE;                                       // у каждой комнаты свой токен
 const urlToken = new URLSearchParams(location.search).get('token');
-if (urlToken) sessionStorage.setItem('exoticToken', urlToken);
-const token = sessionStorage.getItem('exoticToken') || '';
+if (urlToken) sessionStorage.setItem(TOKEN_KEY, urlToken);
+const token = sessionStorage.getItem(TOKEN_KEY) || '';
 
 let state = null, heroes = [], manualSlot = null, toastTimer = null, logosCache = { logos: [], brand: [] };
 const BLUE_PICKS = [1, 2, 3, 4, 5], RED_PICKS = [9, 10, 11, 12, 13], BLUE_BANS = [6, 7, 8, 17, 18], RED_BANS = [14, 15, 16, 19, 20];
@@ -15,7 +17,7 @@ const STATS = [['kills', 'Киллы'], ['towers', 'Башни'], ['lords', 'Л�
 
 /* ---------- API ---------- */
 async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': token }, body: JSON.stringify(body) });
+  const r = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': token }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
   if (j.state) render(j.state);
@@ -52,7 +54,7 @@ $('#stats').innerHTML = ['blue', 'red'].map(side => `<div class="statcol ${side}
   `<div class="statrow"><span>${l}</span><button class="btn" data-stat="${side}:${k}" data-d="${k === 'gold' ? -1 : -1}">−</button><input type="number" step="${k === 'gold' ? '0.1' : '1'}" min="0" data-statv="${side}:${k}"><button class="btn" data-stat="${side}:${k}" data-d="1">+</button></div>`).join('')}</div>`).join('');
 
 $('#links').innerHTML = ['', 'draft', 'lineup', 'ingame', 'starting', 'break', 'result'].map(s => {
-  const u = location.origin + '/overlay' + (s ? '/' + s : '');
+  const u = location.origin + BASE + '/overlay' + (s ? '/' + s : '');
   return `<div class="linkrow"><code>${u}</code><button class="btn" data-copy="${u}">Копировать</button></div>`;
 }).join('');
 document.addEventListener('click', async e => {
@@ -99,6 +101,7 @@ function fillLogoSelect(sel, list, current) {
 }
 
 function render(v) {
+  if (v.room && v.room.slug !== 'main') { const rc = $('#roomChip'); rc.hidden = false; $('span', rc).textContent = 'Комната: ' + v.room.name; rc.classList.add('ok'); document.title = v.room.name + ' · EXOTIC'; }
   if (!v) return;
   state = v;
   $$('[data-path]').forEach(el => setVal(el, nested(v, el.dataset.path)));
@@ -201,13 +204,13 @@ $('#stats').addEventListener('change', e => {
 
 async function upload(file, kind, name) {
   const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-  const r = await fetch(`/api/upload?kind=${kind}&name=${encodeURIComponent(name)}&ext=${ext}`, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/octet-stream' }, body: file });
+  const r = await fetch(BASE + `/api/upload?kind=${kind}&name=${encodeURIComponent(name)}&ext=${ext}`, { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/octet-stream' }, body: file });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
   await loadLogos();
   return j.path;
 }
-async function loadLogos() { try { logosCache = await (await fetch('/api/logos', { cache: 'no-store' })).json(); } catch { /* оставляем прежние */ } if (state) { $$('select').forEach(s => { s._k = null; }); render(state); } }
+async function loadLogos() { try { logosCache = await (await fetch(BASE + '/api/logos', { cache: 'no-store' })).json(); } catch { /* оставляем прежние */ } if (state) { $$('select').forEach(s => { s._k = null; }); render(state); } }
 $('#teams').addEventListener('change', e => {
   const f = e.target.dataset.upload; if (!f || !e.target.files[0]) return;
   const team = state.blue.id === f ? state.blue : state.red;
@@ -267,7 +270,7 @@ function fillBotSelects() {
 async function loadBotTeams(force) {
   botStatus('Загружаю команды… если бот на Render спал, это может занять до минуты.');
   try {
-    const r = await fetch('/api/bot/teams' + (force ? '?refresh=1' : ''), { headers: { 'X-Token': token }, cache: 'no-store' });
+    const r = await fetch(BASE + '/api/bot/teams' + (force ? '?refresh=1' : ''), { headers: { 'X-Token': token }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
     botTeams = j.teams || []; fillBotSelects();
@@ -292,7 +295,7 @@ function teamIdFor(team) {
 }
 async function loadBotPairs(force) {
   try {
-    const r = await fetch('/api/bot/matches' + (force ? '?refresh=1' : ''), { headers: { 'X-Token': token }, cache: 'no-store' });
+    const r = await fetch(BASE + '/api/bot/matches' + (force ? '?refresh=1' : ''), { headers: { 'X-Token': token }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.status);
     botPairs = j.matches || []; fillPairSelect();
@@ -335,14 +338,14 @@ $('#winRed').addEventListener('click', () => { if (confirm(`Засчитать �
 /* ---------- Подключение ---------- */
 function chip(id, ok, text) { const el = $(id); el.classList.toggle('ok', ok); el.classList.toggle('bad', !ok); el.querySelector('span').textContent = text; }
 async function pollHealth() {
-  try { const h = await (await fetch('/health', { cache: 'no-store' })).json(); chip('#stObs', h.overlays > 0, h.overlays > 0 ? `OBS подключён (${h.overlays})` : 'OBS: оверлей не открыт'); }
+  try { const h = await (await fetch(BASE + '/health', { cache: 'no-store' })).json(); chip('#stObs', h.overlays > 0, h.overlays > 0 ? `OBS подключён (${h.overlays})` : 'OBS: оверлей не открыт'); }
   catch { chip('#stObs', false, 'OBS: нет связи'); }
 }
 async function init() {
   try {
-    const [s, h] = await Promise.all([fetch('/api/state', { cache: 'no-store' }).then(r => r.json()), fetch('/api/heroes').then(r => r.json())]);
+    const [s, h] = await Promise.all([fetch(BASE + '/api/state', { cache: 'no-store' }).then(r => r.json()), fetch(BASE + '/api/heroes').then(r => r.json())]);
     heroes = h; buildHeroes(); await loadLogos(); render(s);
-    const es = new EventSource('/events?role=control');
+    const es = new EventSource(BASE + '/events?role=control');
     es.onopen = () => chip('#stServer', true, 'Сервер: ок');
     es.onmessage = e => { try { render(JSON.parse(e.data)); } catch { /* пропуск */ } };
     es.onerror = () => chip('#stServer', false, 'Переподключение…');
@@ -352,7 +355,7 @@ async function init() {
     setInterval(async () => {
       if (busy) return; busy = true;
       try {
-        const r = await fetch('/api/state', { cache: 'no-store' });
+        const r = await fetch(BASE + '/api/state', { cache: 'no-store' });
         if (r.ok) {
           const v = await r.json(), key = JSON.stringify({ ...v, now: 0 });
           if (key !== lastKey) { lastKey = key; render(v); }

@@ -10,7 +10,10 @@ const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 const TOKEN = process.env.ADMIN_TOKEN || '';
-const STATE_FILE = path.join(ROOT, 'state.json');
+let STATE_FILE = path.join(ROOT, 'state.json');            // файл текущей комнаты (подменяется в enterRoom)
+const MAIN_STATE_FILE = STATE_FILE;
+const ROOMS_FILE = path.join(ROOT, 'rooms.json');
+const ROOMS_DIR = path.join(ROOT, 'rooms');
 const VERSION = 3;
 
 const MIME = {
@@ -116,13 +119,19 @@ function loadState() {
   } catch { /* первый запуск или битый файл — стартуем с нуля */ }
 }
 let saveTimer = null;
+function snapshotState() {
+  const snap = JSON.parse(JSON.stringify(state));
+  snap.timer.remaining = currentRemaining();
+  snap.clock.base = clockSeconds();
+  return snap;
+}
 function scheduleSave() {
+  const r = cur;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const snap = JSON.parse(JSON.stringify(state));
-    snap.timer.remaining = currentRemaining();
-    snap.clock.base = clockSeconds();
-    fs.writeFile(STATE_FILE + '.tmp', JSON.stringify(snap), err => { if (!err) fs.rename(STATE_FILE + '.tmp', STATE_FILE, () => {}); });
+    enterRoom(r);                                   // за 300 мс могла смениться комната
+    const file = STATE_FILE, data = JSON.stringify(snapshotState());
+    fs.writeFile(file + '.tmp', data, err => { if (!err) fs.rename(file + '.tmp', file, () => {}); });
   }, 300);
 }
 
@@ -158,7 +167,7 @@ function lockedFor(side) {
 }
 
 /* ---------- Представление для клиентов ---------- */
-function view() {
+function viewBase() {
   const act = activeStep();
   const sideObj = s => {
     const id = state.sides[s], t = state.teams[id];
@@ -199,7 +208,7 @@ function view() {
 }
 
 /* ---------- Undo ---------- */
-const undoStack = [];
+let undoStack = [];
 function pushUndo() {
   undoStack.push(JSON.stringify({
     slots: state.slots, slotPlayers: state.slotPlayers, step: state.step, sides: state.sides, locked: state.locked, game: state.game, stats: state.stats,
@@ -396,13 +405,57 @@ function applyPatch(p) {
 }
 
 /* ---------- HTTP ---------- */
-const clients = new Map(); // res -> role
+let clients = new Map(); // res -> role (клиенты текущей комнаты)
 let lastPublishedSecond = -1;
 function publish() {
   const packet = `data: ${JSON.stringify(view())}\n\n`;
   for (const res of clients.keys()) { try { res.write(packet); } catch { clients.delete(res); } }
   scheduleSave();
 }
+/* ---------- Комнаты ----------
+   У каждой комнаты свой драфт, счёт, табло, таймеры и клиенты. Основная комната (main) — это прежние /overlay и /control.
+   Сервер однопоточный, а каждая операция над состоянием синхронна, поэтому достаточно «войти» в комнату:
+   enterRoom подставляет её данные в рабочие переменные. Вызывать нужно после каждого await. */
+const rooms = new Map();
+let cur = null, MAIN = null;
+function makeRoom(slug, name, token, file) {
+  return { slug, name, token, file, state: defaults(), timerEnd: 0, clockStart: 0, undo: [], clients: new Map(), saveTimer: null, lastSec: -1, created: Date.now() };
+}
+function enterRoom(r) {
+  if (cur === r) return;
+  if (cur) { cur.state = state; cur.timerEnd = timerEnd; cur.clockStart = clockStart; cur.undo = undoStack; cur.saveTimer = saveTimer; cur.lastSec = lastPublishedSecond; }
+  cur = r;
+  state = r.state; timerEnd = r.timerEnd; clockStart = r.clockStart; undoStack = r.undo; clients = r.clients;
+  saveTimer = r.saveTimer; lastPublishedSecond = r.lastSec; STATE_FILE = r.file;
+}
+function view() { const v = viewBase(); v.room = { slug: cur.slug, name: cur.name }; return v; }
+function saveRooms() {
+  const out = {};
+  for (const r of rooms.values()) if (r !== MAIN) out[r.slug] = { name: r.name, token: r.token, created: r.created };
+  try { fs.writeFileSync(ROOMS_FILE, JSON.stringify(out, null, 1)); } catch (e) { console.error('Не удалось сохранить rooms.json:', e.message); }
+}
+function addRoom(slug, name, token) {
+  fs.mkdirSync(ROOMS_DIR, { recursive: true });
+  const r = makeRoom(slug, name, token, path.join(ROOMS_DIR, slug + '.json'));
+  rooms.set(slug, r);
+  const prev = cur; enterRoom(r); loadState(); if (prev) enterRoom(prev);
+  return r;
+}
+const TRANSLIT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ы: 'y', э: 'e', ю: 'yu', я: 'ya' };
+function makeSlug(name, wanted) {
+  let base = String(wanted || name || '').toLowerCase().replace(/[а-яё]/g, c => TRANSLIT[c] || '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+  if (!base || base === 'main') base = 'room';
+  let slug = base, i = 2;
+  while (rooms.has(slug)) slug = base.slice(0, 28) + '-' + i++;
+  return slug;
+}
+function roomInfo(r) {
+  let overlays = 0, controls = 0;
+  for (const role of r.clients.values()) role === 'overlay' ? overlays++ : controls++;
+  const base = r === MAIN ? '' : '/r/' + r.slug;
+  return { slug: r.slug, name: r.name, main: r === MAIN, token: r === MAIN ? '' : r.token, overlay: base + '/overlay', control: base + '/control', overlays, controls };
+}
+
 function send(res, code, data, extra = {}) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
   res.end(JSON.stringify(data));
@@ -419,16 +472,27 @@ async function readJson(req) {
   const raw = await readRaw(req, 1024 * 1024);
   try { return JSON.parse(raw.toString('utf8') || '{}'); } catch { throw new Fail('Некорректный JSON'); }
 }
-function authed(req, url) {
-  if (!TOKEN) return true;
-  const given = String(req.headers['x-token'] || url.searchParams.get('token') || '');
-  const a = Buffer.from(given), b = Buffer.from(TOKEN);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+const sameStr = (x, y) => { const a = Buffer.from(String(x)), b = Buffer.from(String(y)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const givenToken = (req, url) => String(req.headers['x-token'] || url.searchParams.get('token') || '');
+// Админ (ADMIN_TOKEN) может всё; токен комнаты открывает только свою комнату; основная комната — как раньше
+function authed(req, url, room) {
+  const g = givenToken(req, url);
+  if (TOKEN && sameStr(g, TOKEN)) return true;
+  if (room && room !== MAIN) return Boolean(g) && sameStr(g, room.token);
+  return !TOKEN;
+}
+const isAdmin = (req, url) => !TOKEN || sameStr(givenToken(req, url), TOKEN);
+// для общих функций (команды из регистрации, загрузка логотипов): подойдёт токен админа или любой комнаты
+function anyAuthed(req, url) {
+  if (isAdmin(req, url)) return true;
+  const g = givenToken(req, url);
+  return Boolean(g) && [...rooms.values()].some(r => r !== MAIN && sameStr(g, r.token));
 }
 function resolveStatic(p) {
   if (p === '/' || p === '/control') p = '/control.html';
+  else if (p === '/rooms') p = '/rooms.html';
   else if (p === '/overlay' || p.startsWith('/overlay/')) p = '/overlay.html';
-  if (!(/^\/(control|overlay)\.(html|css|js)$/.test(p) || /^\/(Assets|fonts)\//.test(p))) return null;
+  if (!(/^\/(control|overlay|rooms)\.(html|css|js)$/.test(p) || /^\/(Assets|fonts)\//.test(p))) return null;
   const full = path.resolve(ROOT, '.' + p);
   return full.startsWith(ROOT + path.sep) ? full : null;
 }
@@ -440,32 +504,68 @@ function listAssets(dir) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
-  const pathname = url.pathname;
+  let pathname = url.pathname;
   try {
-    if (req.method === 'GET' && pathname === '/health') {
-      const roles = [...clients.values()];
-      return send(res, 200, { ok: true, service: 'EXOTIC Draft Pick PRO', version: VERSION, overlays: roles.filter(r => r === 'overlay').length, controls: roles.filter(r => r === 'control').length, auth: Boolean(TOKEN) });
+    let room = MAIN;
+    const rm = pathname.match(/^\/r\/([a-z0-9_-]{1,32})(\/.*)?$/);
+    if (rm) {
+      room = rooms.get(rm[1]);
+      if (!room) return send(res, 404, { error: 'Такой комнаты нет. Проверьте ссылку у администратора.' });
+      pathname = rm[2] || '/'; url.pathname = pathname;
     }
-    if (pathname.startsWith('/api/bot/')) { if (!authed(req, url)) return send(res, 401, { error: 'Нужен токен доступа (ADMIN_TOKEN)' }); if (await require('./bot_teams').handle(req, res, url, send)) return; }
-    if (req.method === 'GET' && pathname === '/api/state') return send(res, 200, view());
+    if (req.method === 'GET' && pathname === '/health') {
+      let overlays = 0, controls = 0;
+      for (const r of (rm ? [room] : rooms.values())) for (const role of r.clients.values()) role === 'overlay' ? overlays++ : controls++;   // в комнате — только её клиенты
+      return send(res, 200, { ok: true, service: 'EXOTIC Draft Pick PRO', version: VERSION, rooms: rooms.size, overlays, controls, auth: Boolean(TOKEN) });
+    }
+    // ---- управление комнатами (только админ) ----
+    if (pathname === '/api/rooms' || pathname.startsWith('/api/rooms/')) {
+      if (!isAdmin(req, url)) return send(res, 401, { error: 'Нужен токен администратора (ADMIN_TOKEN)' });
+      if (req.method === 'GET' && pathname === '/api/rooms') return send(res, 200, { rooms: [...rooms.values()].map(roomInfo), adminAuth: Boolean(TOKEN) });
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+      const body = await readJson(req);
+      if (pathname === '/api/rooms') {
+        if (rooms.size >= 30) throw new Fail('Слишком много комнат (максимум 30)');
+        const name = cleanText(body.name, 40) || 'Комната';
+        const r = addRoom(makeSlug(name, body.slug), name, crypto.randomBytes(12).toString('hex'));
+        saveRooms();
+        return send(res, 200, { ok: true, room: roomInfo(r) });
+      }
+      const target = rooms.get(String(body.slug || ''));
+      if (!target || target === MAIN) throw new Fail('Комната не найдена', 404);
+      if (pathname === '/api/rooms/delete') {
+        for (const c of target.clients.keys()) { try { c.end(); } catch { /* ignore */ } }
+        rooms.delete(target.slug);
+        if (cur === target) enterRoom(MAIN);
+        try { fs.unlinkSync(target.file); } catch { /* файла могло не быть */ }
+        saveRooms();
+        return send(res, 200, { ok: true });
+      }
+      if (pathname === '/api/rooms/token') { target.token = crypto.randomBytes(12).toString('hex'); saveRooms(); return send(res, 200, { ok: true, room: roomInfo(target) }); }
+      if (pathname === '/api/rooms/rename') { target.name = cleanText(body.name, 40) || target.name; saveRooms(); return send(res, 200, { ok: true, room: roomInfo(target) }); }
+      return send(res, 404, { error: 'Не найдено' });
+    }
+    if (pathname.startsWith('/api/bot/')) { if (!anyAuthed(req, url)) return send(res, 401, { error: 'Нужен токен доступа' }); if (await require('./bot_teams').handle(req, res, url, send)) return; }
+    if (req.method === 'GET' && pathname === '/api/state') { enterRoom(room); return send(res, 200, view()); }
     if (req.method === 'GET' && pathname === '/api/heroes') return send(res, 200, HEROES);
     if (req.method === 'GET' && pathname === '/api/logos') return send(res, 200, { logos: listAssets('Logos'), brand: listAssets('Brand') });
     if (req.method === 'GET' && pathname === '/events') {
+      enterRoom(room);
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(`retry: 1500\ndata: ${JSON.stringify(view())}\n\n`);
-      clients.set(res, url.searchParams.get('role') === 'overlay' ? 'overlay' : 'control');
-      req.on('close', () => clients.delete(res));
+      room.clients.set(res, url.searchParams.get('role') === 'overlay' ? 'overlay' : 'control');
+      req.on('close', () => room.clients.delete(res));
       return;
     }
     if (req.method === 'POST' && pathname.startsWith('/api/') || (req.method === 'GET' && pathname.startsWith('/api/do/'))) {
-      if (!authed(req, url)) return send(res, 401, { error: 'Нужен токен доступа (ADMIN_TOKEN)' });
-      if (pathname === '/api/state' && req.method === 'POST') { applyPatch(await readJson(req)); publish(); return send(res, 200, { ok: true, state: view() }); }
-      if (pathname === '/api/action' && req.method === 'POST') { runAction(await readJson(req)); publish(); return send(res, 200, { ok: true, state: view() }); }
+      if (!authed(req, url, room)) return send(res, 401, { error: 'Нужен токен доступа (токен комнаты или ADMIN_TOKEN)' });
+      if (pathname === '/api/state' && req.method === 'POST') { const body = await readJson(req); enterRoom(room); applyPatch(body); publish(); return send(res, 200, { ok: true, state: view() }); }
+      if (pathname === '/api/action' && req.method === 'POST') { const body = await readJson(req); enterRoom(room); runAction(body); publish(); return send(res, 200, { ok: true, state: view() }); }
       if (pathname.startsWith('/api/do/')) {
         const name = decodeURIComponent(pathname.slice(8));
         const act = name.startsWith('scene-') ? { type: 'scene', name: name.slice(6) } : DO_MAP[name];
         if (!act) throw new Fail('Неизвестная команда', 404);
-        runAction(act); publish(); return send(res, 200, { ok: true });
+        enterRoom(room); runAction(act); publish(); return send(res, 200, { ok: true });
       }
       if (pathname === '/api/upload' && req.method === 'POST') {
         const kind = url.searchParams.get('kind') === 'brand' ? 'Brand' : 'Logos';
@@ -502,32 +602,43 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Раз в 250 мс: публикуем при смене секунды, пока идёт таймер/секундомер/обратный отсчёт
+// Раз в 250 мс: публикуем при смене секунды, пока идёт таймер/секундомер/обратный отсчёт (в каждой комнате)
 setInterval(() => {
-  const counting = state.timer.running || state.clock.running || (state.countdownTo && state.countdownTo > Date.now() - 1000);
-  if (!counting) return;
-  if (state.timer.running) {
-    const rem = currentRemaining();
-    state.timer.remaining = rem;
-    if (rem <= 0) { state.timer.running = false; timerEnd = 0; publish(); lastPublishedSecond = -1; return; }
+  for (const r of rooms.values()) {
+    enterRoom(r);
+    const counting = state.timer.running || state.clock.running || (state.countdownTo && state.countdownTo > Date.now() - 1000);
+    if (!counting) continue;
+    if (state.timer.running) {
+      const rem = currentRemaining();
+      state.timer.remaining = rem;
+      if (rem <= 0) { state.timer.running = false; timerEnd = 0; publish(); lastPublishedSecond = -1; continue; }
+    }
+    const sec = Math.floor(Date.now() / 1000);
+    if (sec !== lastPublishedSecond) { lastPublishedSecond = sec; publish(); }
   }
-  const sec = Math.floor(Date.now() / 1000);
-  if (sec !== lastPublishedSecond) { lastPublishedSecond = sec; publish(); }
 }, 250).unref();
 // Heartbeat, чтобы туннели и прокси не обрывали SSE
-setInterval(() => { for (const res of clients.keys()) { try { res.write(': ping\n\n'); } catch { clients.delete(res); } } }, 15000).unref();
+setInterval(() => { for (const r of rooms.values()) for (const res of r.clients.keys()) { try { res.write(': ping\n\n'); } catch { r.clients.delete(res); } } }, 15000).unref();
 
 server.on('error', error => {
   if (error.code === 'EADDRINUSE') console.error(`Порт ${PORT} уже занят. Закрой старый экземпляр проекта или запусти с другим PORT.`);
   else console.error(error);
   process.exitCode = 1;
 });
-loadState();
+MAIN = makeRoom('main', 'Основная', '', MAIN_STATE_FILE);
+rooms.set('main', MAIN);
+enterRoom(MAIN); loadState();
+try {
+  const saved = JSON.parse(fs.readFileSync(ROOMS_FILE, 'utf8'));
+  for (const [slug, v] of Object.entries(saved)) if (/^[a-z0-9_-]{1,32}$/.test(slug) && slug !== 'main' && v && typeof v.token === 'string' && v.token.length >= 16) addRoom(slug, cleanText(v.name, 40) || slug, v.token);
+} catch { /* комнат пока нет */ }
+enterRoom(MAIN);
 server.listen(PORT, HOST, () => {
   const base = `http://${HOST}:${PORT}`;
   console.log(`\nEXOTIC Draft Pick PRO запущен`);
   console.log(`Панель:  ${base}/control${TOKEN ? '?token=ВАШ_ТОКЕН' : ''}`);
   console.log(`Оверлей: ${base}/overlay   (OBS: Источник «Браузер», 1920×1080)`);
+  console.log(`Комнаты: ${base}/rooms${TOKEN ? '?token=ВАШ_ТОКЕН' : ''}   (создать комнату для стримера, сейчас комнат: ${rooms.size - 1})`);
   console.log(`Героев загружено: ${HEROES.length}${TOKEN ? ' · защита ADMIN_TOKEN включена' : ''}`);
   console.log('Не закрывай это окно во время трансляции. Ctrl+C — остановка.\n');
   if (process.env.OPEN_BROWSER !== '0') {
@@ -536,4 +647,4 @@ server.listen(PORT, HOST, () => {
     setTimeout(() => exec(cmd, () => {}), 900);
   }
 });
-process.on('SIGINT', () => { try { const snap = JSON.parse(JSON.stringify(state)); snap.timer.remaining = currentRemaining(); snap.clock.base = clockSeconds(); fs.writeFileSync(STATE_FILE, JSON.stringify(snap)); } catch { /* ignore */ } process.exit(0); });
+process.on('SIGINT', () => { for (const r of rooms.values()) { try { enterRoom(r); fs.writeFileSync(STATE_FILE, JSON.stringify(snapshotState())); } catch { /* ignore */ } } process.exit(0); });

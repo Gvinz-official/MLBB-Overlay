@@ -11,3 +11,5 @@ Assets/Logos/*
 Assets/Brand/*
 !Assets/Logos/.gitkeep
 !Assets/Brand/.gitkeep
+rooms.json
+rooms/

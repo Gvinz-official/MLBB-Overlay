@@ -5,7 +5,8 @@ const W = 1920, H = 1080;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const params = new URLSearchParams(location.search);
-const lockScene = (location.pathname.match(/^\/overlay\/(\w+)/) || [])[1] || params.get('scene') || '';
+const BASE = (location.pathname.match(/^\/r\/[a-z0-9_-]+/) || [''])[0];       // /r/<комната> или пусто (основная)
+const lockScene = (location.pathname.match(/\/overlay\/(\w+)/) || [])[1] || params.get('scene') || '';
 const soundOff = params.get('sound') === 'off';
 if (params.get('bg')) document.body.classList.add('bg');
 const stage = $('#stage');
@@ -188,7 +189,7 @@ function preload(src) {
 }
 async function preloadHeroes() {
   try {
-    const hs = await (await fetch('/api/heroes', { cache: 'force-cache' })).json();
+    const hs = await (await fetch(BASE + '/api/heroes', { cache: 'force-cache' })).json();
     const srcs = [];
     for (const h of hs) { if (h.ban) srcs.push(h.ban); srcs.push(h.img); }
     let i = 0;
@@ -276,8 +277,8 @@ addEventListener('resize', fit); fit();
 
 /* ---------- Подключение ---------- */
 async function boot() {
-  try { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) render(await r.json()); } catch { document.body.classList.add('offline'); }
-  const es = new EventSource('/events?role=overlay');
+  try { const r = await fetch(BASE + '/api/state', { cache: 'no-store' }); if (r.ok) render(await r.json()); } catch { document.body.classList.add('offline'); }
+  const es = new EventSource(BASE + '/events?role=overlay');
   es.onmessage = e => { try { render(JSON.parse(e.data)); document.body.classList.remove('offline'); } catch { /* пропускаем битый пакет */ } };
   es.onerror = () => document.body.classList.add('offline');
   // Запасной канал: опрос раз в секунду. Нужен, когда SSE не работает (быстрые туннели Cloudflare, часть прокси).
@@ -285,7 +286,7 @@ async function boot() {
   setInterval(async () => {
     if (busy) return; busy = true;
     try {
-      const r = await fetch('/api/state', { cache: 'no-store' });
+      const r = await fetch(BASE + '/api/state', { cache: 'no-store' });
       if (r.ok) { render(await r.json()); document.body.classList.remove('offline'); }
     } catch { document.body.classList.add('offline'); }
     finally { busy = false; }

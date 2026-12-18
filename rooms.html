@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Комнаты стримеров · EXOTIC</title>
+<style>
+  :root { --bg: #07161f; --card: #0d2430; --line: #1f4152; --txt: #eaf4fb; --dim: #8fb0c4; --gold: #ffd36b; --ok: #58e0a0; --bad: #ff5470; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at 50% -10%, #12485a, var(--bg) 60%); color: var(--txt); font: 15px/1.45 'Segoe UI', Bahnschrift, Arial, sans-serif; min-height: 100vh; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { margin: 0 0 4px; font-size: 26px; } .sub { color: var(--dim); margin: 0 0 22px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  input { background: #06141c; border: 1px solid var(--line); color: var(--txt); border-radius: 10px; padding: 10px 12px; font: inherit; min-width: 220px; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button { background: #123447; color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--gold); }
+  button.primary { background: var(--gold); color: #1c1400; border-color: var(--gold); font-weight: 700; }
+  button.danger:hover { border-color: var(--bad); color: var(--bad); }
+  .room { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .head h2 { margin: 0; font-size: 19px; } .slug { color: var(--dim); font-size: 13px; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .pill.on { color: var(--ok); border-color: var(--ok); }
+  .row { display: grid; grid-template-columns: 170px 1fr auto; gap: 10px; align-items: center; margin: 6px 0; }
+  .row label { color: var(--dim); font-size: 13px; }
+  code { background: #06141c; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; overflow-x: auto; white-space: nowrap; display: block; }
+  .tools { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .note { color: var(--dim); font-size: 13px; margin-top: 18px; }
+  .warn { background: #3a2a0a; border: 1px solid var(--gold); color: var(--gold); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #123447; border: 1px solid var(--gold); padding: 10px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Комнаты стримеров</h1>
+  <p class="sub">У каждого стримера своя комната: свой драфт, счёт, табло и своя читалка экрана. Раздайте им две ссылки: для OBS и для панели управления.</p>
+  <div id="warn" class="warn" hidden>Сервер запущен без ADMIN_TOKEN: эту страницу может открыть любой, кто знает адрес. Для эфира задайте ADMIN_TOKEN.</div>
+  <div class="bar">
+    <input id="admin" type="password" placeholder="Токен администратора (ADMIN_TOKEN)" autocomplete="off">
+    <button id="login">Войти</button>
+  </div>
+  <div class="bar" id="createbar" hidden>
+    <input id="name" placeholder="Название комнаты, например «Иван»" maxlength="40">
+    <button id="create" class="primary">Создать комнату</button>
+  </div>
+  <div id="list"></div>
+  <p class="note">Основная комната (адреса <b>/overlay</b> и <b>/control</b>) остаётся как была. Ссылка для OBS токена не содержит, ссылка на панель содержит токен комнаты: передавайте её только этому стримеру.</p>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+if (qs.get('token')) sessionStorage.setItem('exoticAdmin', qs.get('token'));
+let token = sessionStorage.getItem('exoticAdmin') || '';
+let toastTimer;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Ошибка ' + r.status);
+  return j;
+}
+function card(r) {
+  const o = location.origin, ov = o + r.overlay, ctl = o + r.control + (r.token ? '?token=' + r.token : '');
+  const cmd = `python mlbb_reader.py --connect IP:5555 --server ${o} --room ${r.slug}` + (r.token ? ` --token ${r.token}` : '');
+  const line = (label, v) => `<div class="row"><label>${label}</label><code>${esc(v)}</code><button data-copy="${esc(v)}">Копировать</button></div>`;
+  return `<section class="room" data-slug="${esc(r.slug)}">
+    <div class="head"><h2>${esc(r.name)}</h2><span class="slug">${r.main ? 'основная' : esc(r.slug)}</span>
+      <span class="pill ${r.overlays ? 'on' : ''}">OBS: ${r.overlays ? 'подключён (' + r.overlays + ')' : 'нет'}</span>
+      <span class="pill ${r.controls ? 'on' : ''}">Панель: ${r.controls ? 'открыта' : 'нет'}</span></div>
+    ${line('Для OBS (1920×1080)', ov)}${line('Панель управления', ctl)}${r.main ? '' : line('Читалка экрана', cmd)}
+    ${r.main ? '' : `<div class="tools"><button data-act="rename">Переименовать</button><button data-act="token">Новый токен</button><button data-act="delete" class="danger">Удалить</button></div>`}
+  </section>`;
+}
+async function load() {
+  try {
+    const j = await api('/api/rooms');
+    $('#warn').hidden = j.adminAuth;
+    $('#createbar').hidden = false;
+    // не перерисовываем, пока пользователь выделяет текст в карточке
+    if (!getSelection().toString()) $('#list').innerHTML = j.rooms.map(card).join('');
+  } catch (e) {
+    $('#createbar').hidden = true;
+    $('#list').innerHTML = '';
+    if (token) toast(e.message);
+  }
+}
+$('#login').onclick = () => { token = $('#admin').value.trim(); sessionStorage.setItem('exoticAdmin', token); load(); };
+$('#admin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#login').click(); });
+$('#create').onclick = async () => {
+  try { const j = await api('/api/rooms', { name: $('#name').value }); $('#name').value = ''; toast('Комната создана: ' + j.room.name); load(); } catch (e) { toast(e.message); }
+};
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#create').click(); });
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast('Скопировано'); } catch { toast(c.dataset.copy); } return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const slug = b.closest('.room').dataset.slug, name = b.closest('.room').querySelector('h2').textContent;
+  try {
+    if (b.dataset.act === 'delete') { if (!confirm(`Удалить комнату «${name}»? Её драфт и счёт будут потеряны.`)) return; await api('/api/rooms/delete', { slug }); toast('Комната удалена'); }
+    if (b.dataset.act === 'token') { if (!confirm('Выдать новый токен? Старые ссылки на панель перестанут работать.')) return; await api('/api/rooms/token', { slug }); toast('Токен обновлён'); }
+    if (b.dataset.act === 'rename') { const n = prompt('Новое название', name); if (!n) return; await api('/api/rooms/rename', { slug, name: n }); toast('Переименовано'); }
+    load();
+  } catch (err) { toast(err.message); }
+});
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

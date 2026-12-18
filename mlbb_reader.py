@@ -223,7 +223,8 @@ class Stable:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--server', default=os.environ.get('SERVER', 'http://127.0.0.1:8787'))
-    ap.add_argument('--token', default=os.environ.get('ADMIN_TOKEN', ''))
+    ap.add_argument('--token', default=os.environ.get('ADMIN_TOKEN', ''), help='токен комнаты (или ADMIN_TOKEN для основной)')
+    ap.add_argument('--room', default=os.environ.get('ROOM', ''), help='комната стримера (слово из ссылки /r/<комната>/overlay); без неё — основная')
     ap.add_argument('--image', help='читать этот файл вместо телефона (для проверки)')
     ap.add_argument('--once', action='store_true', help='прочитать один раз, напечатать и выйти')
     ap.add_argument('--dry', action='store_true', help='ничего не отправлять на сервер')
@@ -231,6 +232,8 @@ def main():
     ap.add_argument('--connect', default=os.environ.get('ADB_CONNECT', ''),
                     help='адрес для adb connect, например 192.168.240.112:5555 (Waydroid)')
     a = ap.parse_args()
+    if a.room:
+        a.server = a.server.rstrip('/') + '/r/' + a.room
     global ADB_TARGET
     ADB_TARGET = a.connect
     if not a.image:
