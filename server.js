@@ -25,6 +25,7 @@ const MIME = {
 };
 
 /* ---------- Драфт: слоты и порядок ---------- */
+const THEMES = ['xmas', 'esports', 'clean', 'gold'];
 const SCENES = ['none', 'starting', 'draft', 'lineup', 'ingame', 'break', 'result'];
 const BLUE_PICKS = [1, 2, 3, 4, 5], RED_PICKS = [9, 10, 11, 12, 13];
 const BLUE_BANS = [6, 7, 8, 17, 18], RED_BANS = [14, 15, 16, 19, 20];
@@ -83,7 +84,8 @@ const defaults = () => ({
   stats: { blue: zeroStats(), red: zeroStats() },
   clock: { running: false, base: 0 },
   countdownTo: 0,
-  sound: false
+  sound: false,
+  theme: 'xmas'
 });
 let state = defaults();
 let timerEnd = 0, clockStart = 0;
@@ -203,7 +205,7 @@ function viewBase() {
     times: state.times, timer: { remaining: currentRemaining(), running: state.timer.running, total: stepTotal() },
     fearless: state.fearless, locked: { blue: lockedFor('blue'), red: lockedFor('red') },
     scene: state.scene, stats: state.stats, clock: { seconds: clockSeconds(), running: state.clock.running },
-    countdown, countdownTo: state.countdownTo, sound: state.sound, undoCount: undoStack.length
+    countdown, countdownTo: state.countdownTo, sound: state.sound, theme: state.theme, undoCount: undoStack.length
   };
 }
 
@@ -397,6 +399,7 @@ function applyPatch(p) {
   }
   if (p.fearless !== undefined && ['off', 'team', 'global'].includes(p.fearless)) state.fearless = p.fearless;
   if (p.sound !== undefined) state.sound = Boolean(p.sound);
+  if (typeof p.theme === 'string' && THEMES.includes(p.theme)) state.theme = p.theme;
   if (p.mode !== undefined && ['auto', 'manual'].includes(p.mode)) {
     const was = state.mode; state.mode = p.mode;
     if (state.mode === 'auto' && was !== 'auto') syncStep(true);

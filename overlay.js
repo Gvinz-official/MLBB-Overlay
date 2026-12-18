@@ -12,7 +12,13 @@ if (params.get('bg')) document.body.classList.add('bg');
 const stage = $('#stage');
 const decorOff = params.get('decor') === 'off';   // ?decor=off — убрать гирлянду и снег
 const snowOff = decorOff || params.get('snow') === 'off';
-document.body.classList.toggle('xmas', !decorOff);
+const urlTheme = params.get('theme') || '';                // ?theme=esports — принудительно (перекрывает выбор в панели)
+function applyTheme(t) {
+  t = urlTheme || t || 'xmas';
+  if (document.body.dataset.theme !== t) document.body.dataset.theme = t;
+  document.body.classList.toggle('xmas', t === 'xmas' && !decorOff);
+}
+applyTheme('');
 
 const BP = [1, 2, 3, 4, 5], RP = [9, 10, 11, 12, 13], BB = [6, 7, 8, 17, 18], RB = [14, 15, 16, 19, 20];
 const slotN = s => (s <= 5 ? s : s >= 9 && s <= 13 ? s - 8 : [6, 7, 8, 17, 18].includes(s) ? [6, 7, 8, 17, 18].indexOf(s) + 1 : [14, 15, 16, 19, 20].indexOf(s) + 1);
@@ -109,6 +115,7 @@ function startSnow() {
   const frame = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     ctx.clearRect(0, 0, W, H);
+    if (!document.body.classList.contains('xmas')) { requestAnimationFrame(frame); return; }   // снег только в новогоднем стиле
     for (const f of flakes) {
       if (!reduce) { f.y += f.vy * dt; f.ph += dt * (0.6 + f.z); f.x += Math.sin(f.ph) * f.sw * dt + 8 * dt; }
       if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
@@ -228,6 +235,7 @@ function updateCard(el, v) {
 }
 
 function render(v) {
+  applyTheme(v.theme);
   derive(v);
   const scene = lockScene || v.scene;
   sceneEls.forEach(s => s.classList.toggle('on', s.dataset.scene === scene));

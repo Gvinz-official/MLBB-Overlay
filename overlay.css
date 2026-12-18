@@ -5,7 +5,9 @@
 :root {
   --blue: #4cc3ff; --blue2: #0b3d5c; --red: #ff5470; --red2: #5e1428;
   --ink: #061620; --glass: rgba(6,22,32,.9); --brand: #cfe9f7; --gold: #ffd36b; --pine: #0c3b33; --berry: #d6243f;
-  --frost: #f2f9ff; --r: 18px;
+  --frost: #f2f9ff; --r: 18px; --rc: 14px; --rb: 20px; --rs: 16px;
+  --edge: rgba(255,255,255,.14); --mid-top: rgba(14,52,64,.97); --mid-glow: rgba(76,195,255,.16); --card-a: #123a4a; --card-b: #07141f;
+  --bar-l: rgba(60,10,24,.94); --bar-r: rgba(12,59,51,.94); --full-bg: radial-gradient(ellipse at 50% 30%, #12485a 0, #0a2635 45%, #040e18 100%);
   --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 84'%3E%3Cpath d='M10 64 Q20 10 64 8 Q60 30 80 42 Q94 52 94 64Z' fill='%23d6243f'/%3E%3Cpath d='M10 64 Q20 10 64 8 Q52 26 54 64Z' fill='%23ef4660' opacity='.55'/%3E%3Crect x='3' y='58' width='94' height='22' rx='11' fill='%23fff'/%3E%3Crect x='3' y='72' width='94' height='8' rx='4' fill='%23cfe0ee'/%3E%3Ccircle cx='66' cy='11' r='10' fill='%23fff'/%3E%3C/svg%3E");
   --snowcap: linear-gradient(#fff, #fff) 0 0 / 100% 5px no-repeat, radial-gradient(circle at 50% 0, #fff 7px, transparent 8px) 0 0 / 28px 13px repeat-x;
   --candy: repeating-linear-gradient(135deg, var(--berry) 0 9px, #fff 9px 18px);
@@ -48,7 +50,7 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 
 /* ---------- Верхняя панель драфта ---------- */
 .topbar { position: absolute; left: 24px; right: 24px; top: 54px; height: 104px; display: grid; grid-template-columns: 1fr 480px 1fr; gap: 14px; }
-.team { --c: var(--blue); position: relative; display: flex; align-items: center; gap: 16px; padding: 0 30px; border-radius: var(--r); border: 1px solid rgba(255,255,255,.14);
+.team { --c: var(--blue); position: relative; display: flex; align-items: center; gap: 16px; padding: 0 30px; border-radius: var(--r); border: 1px solid var(--edge);
   box-shadow: inset 0 -4px 0 var(--c), 0 10px 26px rgba(0,0,0,.35);
   background: linear-gradient(100deg, var(--blue2), var(--glass) 75%); }
 .team.red { --c: var(--red); flex-direction: row-reverse; text-align: right; background: linear-gradient(260deg, var(--red2), var(--glass) 75%); }
@@ -63,8 +65,8 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 .pips.blue .pip.on { background: var(--blue); border-color: #fff; box-shadow: 0 0 12px var(--blue); }
 .pips.red .pip.on { background: var(--red); border-color: #fff; box-shadow: 0 0 12px var(--red); }
 
-.mid { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: var(--r); border: 1px solid rgba(255,255,255,.2);
-  background: radial-gradient(ellipse at 50% 0, rgba(76,195,255,.16), transparent 70%), linear-gradient(180deg, rgba(14,52,64,.97), var(--glass)); box-shadow: 0 10px 26px rgba(0,0,0,.35); overflow: visible; }
+.mid { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: var(--r); border: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 50% 0, var(--mid-glow), transparent 70%), linear-gradient(180deg, var(--mid-top), var(--glass)); box-shadow: 0 10px 26px rgba(0,0,0,.35); overflow: visible; }
 .midtop { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: var(--brand); text-transform: uppercase; font-weight: 700; }
 .midtop i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .timer { font-size: 54px; font-weight: 800; letter-spacing: 3px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -76,7 +78,7 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 .tbar u { display: block; height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(90deg, #58e0a0, var(--gold)); transition: width .9s linear; }
 
 /* ---------- Карточки героев ---------- */
-.card { --c: var(--brand); position: relative; overflow: hidden; flex: none; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: linear-gradient(160deg, #123a4a, #07141f); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+.card { --c: var(--brand); position: relative; overflow: hidden; flex: none; border-radius: var(--rc); border: 2px solid rgba(255,255,255,.2); background: linear-gradient(160deg, var(--card-a), var(--card-b)); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
 .blue .card, .card.sideblue { --c: var(--blue); } .red .card { --c: var(--red); }
 .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .card .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 56px; font-weight: 800; color: rgba(255,255,255,.08); }
@@ -97,7 +99,7 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 .card.reveal img { animation: portrait .55s ease-out both; }
 .card.pick.filled { border-color: var(--c); }
 
-.card.ban { width: 130px; height: 130px; border-radius: 20px; border: 3px solid rgba(255,255,255,.3); background: #0a1c28; }
+.card.ban { width: 130px; height: 130px; border-radius: var(--rb); border: 3px solid rgba(255,255,255,.3); background: var(--card-b); }
 .card.ban img { object-position: 50% 0; filter: grayscale(.8) brightness(.82) contrast(1.05); }
 .card.ban .ph { font-size: 34px; }
 .card.ban:not(.filled) { border-style: dashed; background: rgba(8,24,34,.72); }
@@ -116,8 +118,8 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 .picks.blue { left: 24px; } .picks.red { right: 24px; }
 
 /* ---------- Нижняя строка ---------- */
-.bottombar { position: absolute; left: 24px; right: 24px; bottom: 18px; height: 42px; display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; padding: 0 26px; border-radius: 14px;
-  background: linear-gradient(90deg, rgba(60,10,24,.94), var(--glass) 30%, var(--glass) 70%, rgba(12,59,51,.94)); border: 1px solid rgba(255,255,255,.14); font-size: 14px; letter-spacing: 3px; text-transform: uppercase; }
+.bottombar { position: absolute; left: 24px; right: 24px; bottom: 18px; height: 42px; display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; padding: 0 26px; border-radius: var(--rc);
+  background: linear-gradient(90deg, var(--bar-l), var(--glass) 30%, var(--glass) 70%, var(--bar-r)); border: 1px solid var(--edge); font-size: 14px; letter-spacing: 3px; text-transform: uppercase; }
 .bottombar::before { top: -3px; height: 11px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--gold); font-weight: 800; letter-spacing: 4px; }
 .brand img { height: 26px; }
@@ -139,23 +141,23 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 /* ---------- Игровое табло ---------- */
 .sbwrap { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sb { display: grid; grid-template-columns: 330px 190px 330px; gap: 8px; height: 74px; }
-.sbteam { --c: var(--blue); position: relative; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 -4px 0 var(--c), 0 8px 20px rgba(0,0,0,.35); background: linear-gradient(100deg, var(--blue2), var(--glass) 78%); }
+.sbteam { --c: var(--blue); position: relative; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-radius: var(--rs); border: 1px solid var(--edge); box-shadow: inset 0 -4px 0 var(--c), 0 8px 20px rgba(0,0,0,.35); background: linear-gradient(100deg, var(--blue2), var(--glass) 78%); }
 .sbteam.red { --c: var(--red); flex-direction: row-reverse; background: linear-gradient(260deg, var(--red2), var(--glass) 78%); }
 .sbteam .logo { width: 48px; height: 48px; border-width: 2px; } .sbteam .logo b { font-size: 15px; }
 .stag { font-size: 30px; font-weight: 800; letter-spacing: 2px; flex: 1; }
 .sbteam.red .stag { text-align: right; }
 .kills { font-size: 46px; font-weight: 800; color: var(--c); min-width: 56px; text-align: center; text-shadow: 0 0 14px var(--c); }
-.sbmid { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: linear-gradient(180deg, rgba(14,52,64,.97), var(--glass)); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.sbmid { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--rs); border: 1px solid var(--edge); background: linear-gradient(180deg, var(--mid-top), var(--glass)); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
 .clock { font-size: 36px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
 .sbmid small { font-size: 12px; letter-spacing: 3px; color: var(--brand); }
 .sbstats { display: flex; justify-content: center; gap: 14px; align-items: center; }
 .sbst { display: flex; gap: 6px; } .sbst.red { flex-direction: row-reverse; }
-.pill { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--glass); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 -2px 0 var(--blue); font-size: 12px; letter-spacing: 2px; }
+.pill { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 -2px 0 var(--blue); font-size: 12px; letter-spacing: 2px; }
 .pill.red { box-shadow: inset 0 -2px 0 var(--red); } .pill i { font-style: normal; color: #a9c3d8; } .pill b { font-size: 18px; }
 .sbpips { display: flex; gap: 14px; }
 
 /* ---------- Полноэкранные сцены ---------- */
-.fullbg { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #12485a 0, #0a2635 45%, #040e18 100%); }
+.fullbg { position: absolute; inset: 0; overflow: hidden; background: var(--full-bg); }
 .fullbg::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 18% 22%, rgba(88,224,160,.16), transparent 34%), radial-gradient(circle at 84% 14%, rgba(76,195,255,.18), transparent 38%), radial-gradient(circle at 70% 60%, rgba(214,36,63,.1), transparent 40%); }
 .forest { position: absolute; left: 0; bottom: 0; width: 1920px; height: 1080px; }
 .moon { position: absolute; right: 190px; top: 120px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fff, #dcebf7 60%, #b9d3e6); box-shadow: 0 0 70px 24px rgba(207,233,247,.28); }
@@ -202,3 +204,55 @@ body:not(.xmas) .sbteam::before, body:not(.xmas) .sbmid::before { display: none;
 
 /* Шапка-сугроб не вылезает за скруглённые углы */
 .team::before, .mid::before, .sbteam::before, .sbmid::before, .bottombar::before { left: 14px; right: 14px; }
+
+/* =====================  СТИЛИ (тема выбирается в панели или адресом ?theme=)  =====================
+   xmas — «Новогодний» (по умолчанию, значения в :root), esports — «Неон», clean — «Минимал», gold — «Финал» */
+.team, .mid, .sbteam, .sbmid { clip-path: var(--clip, none); }
+body:not(.xmas) .garland, body:not(.xmas) #snow, body:not(.xmas) .forest, body:not(.xmas) .moon { display: none; }
+
+/* ---- Неон: киберспортивный, острые углы со срезами ---- */
+body[data-theme="esports"] {
+  --blue: #19e6ff; --blue2: #07343f; --red: #ff3d7f; --red2: #40102a; --glass: rgba(6,8,22,.93); --brand: #c9d4ff; --gold: #f5e663; --frost: #f4f6ff;
+  --r: 2px; --rc: 3px; --rb: 3px; --rs: 2px; --edge: rgba(120,140,255,.4);
+  --mid-top: rgba(18,20,50,.98); --mid-glow: rgba(25,230,255,.2); --card-a: #121945; --card-b: #05060f;
+  --bar-l: rgba(64,10,38,.95); --bar-r: rgba(6,48,58,.95);
+  --full-bg: radial-gradient(ellipse at 50% 15%, #1d2160 0, #0b0c2a 50%, #03030c 100%);
+  --candy: repeating-linear-gradient(135deg, #ff3d7f 0 9px, #12081c 9px 18px);
+  --clip: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+body[data-theme="esports"] .fullbg::before {
+  background: linear-gradient(rgba(120,140,255,.09) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(120,140,255,.09) 1px, transparent 1px) 0 0 / 64px 64px,
+    radial-gradient(circle at 15% 25%, rgba(25,230,255,.2), transparent 36%), radial-gradient(circle at 85% 75%, rgba(255,61,127,.22), transparent 38%); }
+body[data-theme="esports"] .tname b, body[data-theme="esports"] .stag, body[data-theme="esports"] .big { text-transform: uppercase; letter-spacing: 2px; }
+body[data-theme="esports"] .logo { border-radius: 10px; } body[data-theme="esports"] .logo img { border-radius: 8px; }
+body[data-theme="esports"] .tscore, body[data-theme="esports"] .kills { text-shadow: 0 0 22px var(--c), 0 0 4px var(--c); }
+
+/* ---- Минимал: матовое стекло, мягкие цвета, без украшений ---- */
+body[data-theme="clean"] {
+  --blue: #7cc2ff; --blue2: rgba(124,194,255,.28); --red: #ff8794; --red2: rgba(255,135,148,.28); --glass: rgba(12,18,32,.58); --brand: #eaf2ff; --gold: #ffe6a3; --frost: #fff;
+  --r: 26px; --rc: 20px; --rb: 24px; --rs: 22px; --edge: rgba(255,255,255,.3);
+  --mid-top: rgba(30,42,70,.62); --mid-glow: rgba(255,255,255,.12); --card-a: rgba(44,62,100,.78); --card-b: rgba(12,18,32,.88);
+  --bar-l: rgba(12,18,32,.62); --bar-r: rgba(12,18,32,.62);
+  --full-bg: radial-gradient(ellipse at 30% 20%, #3b4f86 0, #1c2548 50%, #0b1024 100%);
+  --candy: linear-gradient(#fff, #fff);
+}
+body[data-theme="clean"] .team, body[data-theme="clean"] .mid, body[data-theme="clean"] .sbteam, body[data-theme="clean"] .sbmid, body[data-theme="clean"] .bottombar { backdrop-filter: blur(14px); box-shadow: inset 0 -3px 0 var(--c, rgba(255,255,255,.4)), 0 10px 30px rgba(0,0,0,.25); }
+body[data-theme="clean"] .fullbg::before { background: radial-gradient(circle at 20% 25%, rgba(124,194,255,.28), transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,135,148,.22), transparent 42%); }
+body[data-theme="clean"] .tname b, body[data-theme="clean"] .stag { text-transform: none; letter-spacing: .5px; font-weight: 700; }
+body[data-theme="clean"] .card.pick { border-color: rgba(255,255,255,.35); }
+
+/* ---- Финал: чёрное и золото, торжественный ---- */
+body[data-theme="gold"] {
+  --blue: #86ccff; --blue2: #162736; --red: #ff7468; --red2: #3a1713; --glass: rgba(12,9,4,.95); --brand: #f4e3b2; --gold: #ffc93d; --frost: #fff8e6;
+  --r: 10px; --rc: 8px; --rb: 10px; --rs: 10px; --edge: rgba(255,201,61,.6);
+  --mid-top: rgba(44,32,8,.98); --mid-glow: rgba(255,201,61,.24); --card-a: #2f2510; --card-b: #0c0904;
+  --bar-l: rgba(62,38,6,.95); --bar-r: rgba(62,38,6,.95);
+  --full-bg: radial-gradient(ellipse at 50% 22%, #54401a 0, #1d1507 50%, #070502 100%);
+  --candy: repeating-linear-gradient(135deg, #ffc93d 0 9px, #2a1d00 9px 18px);
+}
+body[data-theme="gold"] .fullbg::before { background: conic-gradient(from 200deg at 50% -10%, transparent 0 8%, rgba(255,201,61,.12) 10%, transparent 14% 22%, rgba(255,201,61,.1) 25%, transparent 29% 40%, rgba(255,201,61,.1) 43%, transparent 47% 100%), radial-gradient(circle at 50% 100%, rgba(255,201,61,.2), transparent 50%); }
+body[data-theme="gold"] .evt, body[data-theme="gold"] .brand { color: var(--gold); }
+body[data-theme="gold"] .tname b, body[data-theme="gold"] .stag { letter-spacing: 3px; }
+body[data-theme="gold"] .big { background: linear-gradient(180deg, #fff3c4, #ffc93d 55%, #b57a12); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 0 rgba(60,35,0,.55)); }
+body[data-theme="gold"] .card.pick, body[data-theme="gold"] .card.ban { border-color: rgba(255,201,61,.55); }
+body[data-theme="gold"] .card.pick.filled, body[data-theme="gold"] .card.ban.filled { border-color: var(--c, var(--gold)); }
