@@ -38,7 +38,8 @@ const topbar = variant => `<div class="topbar">${teamBlock('blue')}<div class="m
 
 const stat = (side, label, path) => `<span class="pill ${side}"><i>${label}</i><b data-bind="${path}"></b></span>`;
 const sbTeam = side => `<div class="sbteam ${side}">${logo(side)}<span class="stag" data-bind="${side}.tag"></span><b class="kills" data-bind="stats.${side}.kills"></b></div>`;
-const sbStats = side => `<div class="sbst ${side}">${stat(side, 'TOWERS', `stats.${side}.towers`)}${stat(side, 'LORD', `stats.${side}.lords`)}${stat(side, 'GOLD', `gold.${side}`)}</div>`;
+const goldPill = side => `<span class="pill ${side} gold"><i>GOLD</i><b data-bind="gold.${side}"></b><em class="lead" data-bind="lead.${side}"></em></span>`;
+const sbStats = side => `<div class="sbst ${side}">${stat(side, 'TOWERS', `stats.${side}.towers`)}${stat(side, 'LORD', `stats.${side}.lords`)}${goldPill(side)}</div>`;
 
 const SCENES_HTML = {
   draft: `<div class="shade"></div>${topbar('draft')}
@@ -50,7 +51,8 @@ const SCENES_HTML = {
     <div class="lrow blue"><div class="lteam">${logo('blue')}<b data-bind="blue.name"></b><small>BLUE SIDE</small></div><div class="lcards">${BP.map(s => card(s, 'pick lg')).join('')}</div></div>
     <div class="lrow red"><div class="lteam">${logo('red')}<b data-bind="red.name"></b><small>RED SIDE</small></div><div class="lcards">${RP.map(s => card(s, 'pick lg')).join('')}</div></div>${bottombar()}`,
   ingame: `<div class="sbwrap"><div class="sb">${sbTeam('blue')}<div class="sbmid"><div class="clock" data-bind="clockText"></div><small data-bind="gameSeries"></small></div>${sbTeam('red')}</div>
-    <div class="sbstats">${sbStats('blue')}<div class="sbpips">${pips('blue')}${pips('red')}</div>${sbStats('red')}</div></div>`,
+    <div class="sbstats">${sbStats('blue')}<div class="sbpips">${pips('blue')}${pips('red')}</div>${sbStats('red')}</div>
+    <div class="gbar" data-gbar><u class="gb"></u><u class="gr"></u></div></div>`,
   starting: `<div class="fullbg"></div><div class="center"><div class="evt" data-bind="event.name"></div><div class="stg" data-bind="event.stage"></div>
     <div class="big">STARTING SOON</div><div class="cd" data-bind="countdownText"></div>
     <div class="matchup">${logo('blue')}<b data-bind="blue.name"></b><i>VS</i><b data-bind="red.name"></b>${logo('red')}</div></div>${bottombar()}`,
@@ -135,11 +137,12 @@ const logos = $$('[data-logo]');
 const pipEls = $$('[data-pips]');
 const cards = $$('.card');
 const timerEls = $$('[data-timer]');
+const gbarEls = $$('[data-gbar]');
 const tbars = $$('[data-tbar]');
 const brandImgs = $$('[data-brandlogo]');
 const sceneEls = $$('.scene');
 const teamEls = $$('.team[data-side]');
-cards.forEach(el => el.addEventListener('animationend', e => { if (e.animationName === 'reveal') el.classList.remove('reveal'); }));
+cards.forEach(el => el.addEventListener('animationend', e => { if (e.animationName === 'reveal' || e.animationName === 'pickSlam') el.classList.remove('reveal'); }));
 
 const get = (o, p) => p.reduce((a, k) => (a == null ? a : a[k]), o);
 const mmss = n => { n = Math.max(0, Math.floor(Number(n) || 0)); const h = Math.floor(n / 3600); const m = Math.floor((n % 3600) / 60), s = n % 60; return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); };
@@ -152,6 +155,9 @@ function derive(v) {
   v.countdownText = mmss(v.countdown);
   v.nextGameText = `GAME ${v.game} STARTS IN`;
   v.gold = { blue: (v.stats.blue.gold || 0).toFixed(1) + 'K', red: (v.stats.red.gold || 0).toFixed(1) + 'K' };
+  const gb = Number(v.stats.blue.gold) || 0, gr = Number(v.stats.red.gold) || 0, gd = Math.round((gb - gr) * 10) / 10;
+  v.lead = { blue: gd >= 0.1 ? '+' + gd.toFixed(1) + 'K' : '', red: gd <= -0.1 ? '+' + (-gd).toFixed(1) + 'K' : '' };
+  v.goldShare = gb + gr > 0 ? Math.min(0.8, Math.max(0.2, gb / (gb + gr))) : 0.5;   // доля синих на шкале; не уже 20%, чтобы шкала не пропадала
   const b = v.blue.score, r = v.red.score;
   const leader = b === r ? null : (b > r ? v.blue : v.red);
   v.win = leader ? { name: leader.name, tag: leader.tag, logo: leader.logo, side: leader === v.blue ? 'blue' : 'red' } : { name: '—', tag: '', logo: '', side: 'win' };
@@ -251,6 +257,7 @@ function render(v) {
   for (const el of pipEls) fillPips(el, el.dataset.pips, v);
   for (const img of brandImgs) { if (img.getAttribute('src') !== (v.brandLogo || '')) { if (v.brandLogo) img.src = v.brandLogo; else img.removeAttribute('src'); } img.hidden = !v.brandLogo; }
   for (const el of cards) updateCard(el, v);
+  for (const el of gbarEls) el.style.setProperty('--share', (v.goldShare * 100).toFixed(1) + '%');
   for (const el of teamEls) el.classList.toggle('turn', Boolean(v.active && v.active.side === el.dataset.side));
 
   const r = v.timer.remaining, txt = mmss(r);
